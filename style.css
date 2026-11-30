@@ -400,7 +400,7 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .cc-row b{font-weight:700;color:var(--cc-ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
 
 /* ===== نافذة كشف حساب العميل بنمط One UI الداكن ===== */
-.overlay:has(.stmt-ui){align-items:center;padding:10px;background:#000;}   /* خلفية معتمة: لا تظهر الحسابات الأخرى خلف الكشف */
+.overlay:has(.stmt-ui){align-items:center;padding:10px;}
 .modal.stmt-ui{background:#000;color:#f3eeec;border-radius:30px;padding:10px;max-width:720px;--line:rgba(255,255,255,.09);}
 .modal.stmt-ui::before{display:none!important;}
 .stmt-ui .su-p{background:#352c2a;border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);padding:12px 14px;margin-bottom:8px;}
@@ -431,9 +431,7 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .stmt-ui .su-ft b{color:#f3eeec;}
 .stmt-ui .su-wa{background:#25D366;color:#fff;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;}
 .stmt-ui.capturing .share-hide{display:none;}
-/* html2canvas draws inset shadows as dark blocks: use a plain border of the same look while capturing */
-.modal.stmt-ui.capturing{box-shadow:none;}
-.stmt-ui.capturing .su-p{box-shadow:none;border:1px solid rgba(255,255,255,.07);padding:11px 13px;}
-.stmt-ui.capturing .su-duebox{padding:13px 15px;}
-/* سطر القبض: الاسم والتاريخ في سطر واحد */
-.stmt-ui .su-line{display:flex;align-items:center;gap:12px;white-space:nowrap;}
+
+.stmt-ui .su-head,.stmt-ui .su-duebox{min-height:76px;padding:12px 14px;}
+.stmt-ui .su-duel{font-size:19px;white-space:nowrap;}
+.stmt-ui .su-due{font-size:26px;padding:3px 18px;border-radius:16px;}
