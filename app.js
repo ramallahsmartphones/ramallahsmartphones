@@ -709,12 +709,13 @@
   }
   async function shareElementAsImage(title, element, filename){
     if(typeof html2canvas !== 'function'){ showToast("تعذّر تحميل أداة التصوير — تحقق من اتصالك بالإنترنت"); return; }
-    const needsPages = element.scrollHeight > element.clientHeight + 2;   // it needed scrolling on the phone = more than one page -> PDF
+    const needsPages = !element.classList.contains('stmt-ui') && element.scrollHeight > element.clientHeight + 2;   // it needed scrolling on the phone = more than one page -> PDF
     const hadWrap = document.body.classList.contains('wrap-cells');
     document.body.classList.add('wrap-cells');            // every cell shown in full, no "…" truncation
     const restore = expandScrollAreas(element);           // no height caps / scrollbars
     let canvas, cuts = [], frames = null;
     const isStmt = element.classList.contains('stmt-modal');
+    if(element.classList.contains('stmt-ui')) element.classList.add('capturing');
     if(isStmt) element.classList.add('capturing');   // CSS borders are hidden while capturing; they are drawn on the image instead
     try{
       const w0 = element.offsetWidth || 1, h0 = element.scrollHeight || 1;
@@ -727,7 +728,7 @@
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? '#000000' : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
     }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
@@ -1952,50 +1953,31 @@ function openCustomerDetail(name){
       else if(diffAdjustment < -0.009) totalReceipts += -diffAdjustment;
       const due = totalSales - totalReceipts;
 
-      const cols = '<colgroup><col style="width:92px"><col style="width:auto"><col style="width:80px"></colgroup>';
+      const recRows = displayReceipts.map(r=>`
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.notes ? ' — ' + esc(r.notes) : ''}</div><div class="su-m su-s">${fmtDate(r.date)}</div></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+      const salRows = displaySales.map(s=>`
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>شراء${s.productName ? ' — ' + esc(s.productName) : ''}</div><div class="su-m su-s">${fmtDate(s.date)}</div></div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
-        <div class="modal stmt-modal" style="max-width:720px">
-          <div class="card-head"><h3 style="margin:0">${esc(name)}${(()=>{ const cu = findCustomer(name); return cu && cu.code ? ' <span class="muted" style="font-size:12px;font-weight:600">' + cu.code + '</span>' : ''; })()}</h3></div>
-          <div class="stmt-sum" style="margin:10px 0 14px">
-            <table>${cols}
-              <tbody>
-                <tr><td colspan="2" style="color:var(--muted);font-size:14.85px">إجمالي المبيعات</td>
-                    <td class="num" style="color:var(--muted);font-size:14.85px">${money(totalSales)}</td></tr>
-                <tr><td colspan="2" style="color:var(--muted);font-size:14.85px">إجمالي المقبوضات</td>
-                    <td class="num" style="color:var(--muted);font-size:14.85px">${money(totalReceipts)}</td></tr>
-                <tr style="border-top:2px solid var(--line)"><td colspan="2" style="font-weight:800;font-size:14.85px">المبلغ المستحق</td>
-                    <td class="num" style="font-weight:800;font-size:14.85px">${money(Math.max(0,due))}</td></tr>
-              </tbody>
-            </table>
+        <div class="modal stmt-ui" style="max-width:720px">
+          <div class="su-p su-r"><span class="su-cw">${icon('user')}</span><h3 class="su-name">${esc(name)}</h3></div>
+          <div class="su-p su-r su-duebox">
+            <div class="su-duel">المبلغ<br>المتبقي</div>
+            <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
           </div>
-          <h4 style="margin:16px 0 8px;font-size:14px">المقبوضات (${displayReceipts.length})</h4>
-          ${displayReceipts.length===0 ? '<p class="hint">لا توجد مقبوضات</p>' : `
-          <div class="table-wrap stmt-sec"><table>${cols}
-            <thead><tr><th>التاريخ</th><th>ملاحظات</th><th>المبلغ</th></tr></thead>
-            <tbody>${displayReceipts.map(r=>`
-              <tr><td class="muted">${fmtDate(r.date)}</td>
-              <td class="muted" style="white-space:normal">${esc(r.notes)||'—'}</td>
-              <td class="num">${money(r.amount)}</td></tr>`).join('')}</tbody>
-          </table></div>`}
-          <h4 style="margin:20px 0 8px;font-size:14px">المبيعات (${displaySales.length})</h4>
-          ${displaySales.length===0 ? '<p class="hint">لا توجد مبيعات</p>' : `
-          <div class="table-wrap stmt-sec"><table>${cols}
-            <thead><tr><th>التاريخ</th><th>المنتج</th><th>السعر</th></tr></thead>
-            <tbody>${displaySales.map(s=>`
-              <tr><td class="muted">${fmtDate(s.date)}</td><td>${esc(s.productName)||'—'}</td>
-              <td class="num">${money(s.price)}</td></tr>`).join('')}</tbody>
-          </table></div>`}
-          <div class="modal-actions share-hide" style="justify-content:space-between">
-            <div class="row">
-              <label class="doubt-toggle" style="font-size:11.52px"><input type="checkbox" id="matchFirstToggle" style="transform:scale(.96)" ${matchFirstEnabled?'checked':''}> كل العمليات</label>
-            </div>
-            <button class="btn btn-primary" id="closeDetailBtn" style="padding:5.52px 9.84px;font-size:8.57px;border-radius:5.52px;min-width:58.8px;text-align:center">إغلاق</button>
+          <div class="su-p">
+            <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><span class="su-f1 su-m su-big">إجمالي المبيعات</span><b class="su-amt">${money(totalSales)}</b></div>
+            <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><span class="su-f1 su-m su-big">إجمالي المقبوضات</span><b class="su-amt">${money(totalReceipts)}</b></div>
           </div>
-          <div style="margin-top:12px;padding-top:8px;border-top:1px solid var(--line);display:flex;align-items:center;justify-content:flex-start;gap:8px;white-space:nowrap;overflow:hidden;font-size:11.5px;color:var(--muted)">
-            <b style="color:var(--navy)">مكة للهواتف الذكية</b>
-            <span style="background:#25D366;color:#fff;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px">✆</span>
-            <span dir="ltr">00970568992022</span>
+          <div class="su-p">
+            ${recRows}${recRows && salRows ? '<div class="su-ln"></div>' : ''}${salRows}
+            ${!recRows && !salRows ? '<div class="su-m" style="padding:8px 4px">لا توجد عمليات</div>' : ''}
           </div>
+          <div class="share-hide su-actions">
+            <label class="su-toggle"><input type="checkbox" id="matchFirstToggle" ${matchFirstEnabled?'checked':''}> كل العمليات</label>
+            <button class="su-btn" id="closeDetailBtn">إغلاق</button>
+          </div>
+          <div class="su-ft"><b>مكة للهواتف الذكية</b>
+            <span class="su-wa">✆</span><span dir="ltr">00970568992022</span></div>
         </div>`;
 
       wrap.querySelector("#matchFirstToggle").addEventListener("change",(e)=>{ matchFirstEnabled = e.target.checked; draw(); });
@@ -2450,6 +2432,7 @@ function openCustomerDetail(name){
     backup:'<path d="M7 18.500h10.500a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.400 9.600 4.500 4.500 0 0 0 7 18.500z"/><path d="M12 10.500V16M9.500 13.500 12 16l2.500-2.500"/>',
     trash:'<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13.500h9l1-13.500M10 11v6M14 11v6"/>',
     back:'<path d="M9 5l7 7-7 7"/>',
+    user:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c0-3.800 3.200-6.200 7.500-6.200s7.500 2.400 7.500 6.200"/>',
     filter:'<path d="M3.500 4.500h17l-6.500 8v6l-4 2v-8z"/>'
   };
   const icon = (n) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + '</svg>';
