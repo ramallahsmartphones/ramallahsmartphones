@@ -243,9 +243,11 @@
     return new Blob(chunks, { type: 'application/pdf' });
   }
   // cuts the tall capture into A4-shaped pages, preferring to cut between table rows
-  function canvasToPdf(canvas, cuts, frames){
+  function canvasToPdf(canvas, cuts, frames, opts){
     const W = canvas.width, H = canvas.height, pageH = Math.floor(W * 842 / 595), pages = [], sc = frames ? frames.sc : 1;
-    const M = Math.round(W * 0.035);      // plain white margin above and below the content of EVERY page (the golden frame does not run through it)
+    const dark = !!(opts && opts.dark), panels = (opts && opts.panels) || [], prefer = (opts && opts.prefer) || [];
+    const inPanel = (yy)=>panels.find(p=>yy > p.y + 3 && yy < p.y + p.h - 3);
+    const M = Math.round(W * (dark ? 0.02 : 0.035));      // plain white margin above and below the content of EVERY page (the golden frame does not run through it)
     const secs = ((frames && frames.boxes) || []).filter(b=>b.headBottom > 0);
     const inBody = (yy)=>secs.find(b=>yy > b.headBottom + 3 && yy < b.y + b.h - 3);
     let y = 0, guard = 0;
@@ -253,15 +255,21 @@
       const sec = inBody(y), headH = sec ? Math.round(sec.headBottom - sec.y) : 0, topM = M;
       let cap = pageH - headH - topM - M, end = Math.min(H, y + cap);
       if(H - y <= pageH - headH - topM - M) end = H;                               // the rest fits on this page
-      else if(end < H){ const ok = cuts.filter(c=>c <= end && c > y + cap * 0.5); if(ok.length) end = Math.floor(Math.max.apply(null, ok)); }
+      else if(end < H){ const okP = prefer.filter(c=>c <= end && c > y + cap * 0.5), ok = okP.length ? okP : cuts.filter(c=>c <= end && c > y + cap * 0.5); if(ok.length) end = Math.floor(Math.max.apply(null, ok)); }
       if(end <= y) end = Math.min(H, y + cap);
       const bottomM = M, bodyTop = topM + headH, bodyBottom = bodyTop + (end - y);
       const part = document.createElement('canvas'); part.width = W; part.height = bodyBottom + bottomM;
-      const ctx = part.getContext('2d'); ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
+      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? '#000000' : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
       if(sec) ctx.drawImage(canvas, 0, Math.round(sec.y), W, headH, 0, topM, W, headH);   // repeat the column headings of a table that continues here
       ctx.drawImage(canvas, 0, y, W, end - y, 0, bodyTop, W, end - y);
       const endSec = end < H ? inBody(end) : null;                             // the page ends inside a table: close its frame
       if(endSec){ ctx.strokeStyle = '#16283f'; ctx.lineWidth = 2 * sc; ctx.beginPath(); ctx.moveTo(endSec.x, bodyBottom - sc); ctx.lineTo(endSec.x + endSec.w, bodyBottom - sc); ctx.stroke(); }
+      if(dark){                                                                   // a panel split across pages: close its edge on both pages
+        const sp = inPanel(y), ep = end < H ? inPanel(end) : null;
+        ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2 * ((opts && opts.sc) || 1);
+        if(sp){ ctx.beginPath(); ctx.moveTo(sp.x, topM + 1); ctx.lineTo(sp.x + sp.w, topM + 1); ctx.stroke(); }
+        if(ep){ ctx.beginPath(); ctx.moveTo(ep.x, bodyBottom - 1); ctx.lineTo(ep.x + ep.w, bodyBottom - 1); ctx.stroke(); }
+      }
       const bin = atob(part.toDataURL('image/jpeg', 0.92).split(',')[1]), bytes = new Uint8Array(bin.length);
       for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       pages.push({ jpeg: bytes, w: W, h: part.height }); y = end;
@@ -709,11 +717,11 @@
   }
   async function shareElementAsImage(title, element, filename){
     if(typeof html2canvas !== 'function'){ showToast("تعذّر تحميل أداة التصوير — تحقق من اتصالك بالإنترنت"); return; }
-    const needsPages = !element.classList.contains('stmt-ui') && element.scrollHeight > element.clientHeight + 2;   // it needed scrolling on the phone = more than one page -> PDF
+    const needsPages = element.scrollHeight > element.clientHeight + 2;   // it needed scrolling on the phone = more than one page -> PDF
     const hadWrap = document.body.classList.contains('wrap-cells');
     document.body.classList.add('wrap-cells');            // every cell shown in full, no "…" truncation
     const restore = expandScrollAreas(element);           // no height caps / scrollbars
-    let canvas, cuts = [], frames = null;
+    let canvas, cuts = [], frames = null, pdfOpts = null;
     const isStmt = element.classList.contains('stmt-modal');
     if(element.classList.contains('stmt-ui')) element.classList.add('capturing');
     if(isStmt) element.classList.add('capturing');   // CSS borders are hidden while capturing; they are drawn on the image instead
@@ -723,6 +731,12 @@
       const sc = Math.max(1, Math.min(dpr, Math.sqrt(14e6 / (w0 * h0))));
       const top = element.getBoundingClientRect().top;
       cuts = Array.prototype.map.call(element.querySelectorAll('tbody tr, .stmt-sum, .stmt-sec'), r=>(r.getBoundingClientRect().bottom - top) * sc);
+      if(element.classList.contains('stmt-ui')){
+        const er0 = element.getBoundingClientRect();
+        const pans = Array.prototype.map.call(element.querySelectorAll('.su-p'), b=>{ const r = b.getBoundingClientRect(); return { x:(r.left - er0.left) * sc, y:(r.top - er0.top) * sc, w: r.width * sc, h: r.height * sc }; });
+        cuts = Array.prototype.map.call(element.querySelectorAll('.su-row'), r=>(r.getBoundingClientRect().bottom - top) * sc);
+        pdfOpts = { dark:true, sc, panels:pans, prefer:pans.map(p=>p.y + p.h) };
+      }
       if(isStmt){
         const er = element.getBoundingClientRect();
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
@@ -733,7 +747,7 @@
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
     if(needsPages){
-      try{ await sharePdf(title, canvasToPdf(canvas, cuts, frames), filename); return; }
+      try{ await sharePdf(title, canvasToPdf(canvas, cuts, frames, pdfOpts), filename); return; }
       catch(e){ console.error(e); }                       // if the PDF fails for any reason, fall back to images below
     }
     const MAX = 12000, blobs = [];
