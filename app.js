@@ -1119,15 +1119,15 @@
     wrap.style.alignItems = "flex-start";
     wrap.style.paddingTop = "12vh";
     wrap.innerHTML = `
-      <div class="modal" style="max-width:320px">
+      <div class="modal" style="max-width:360px">
         <h3>إضافة جديد</h3>
-        <div class="row" style="flex-direction:column;align-items:stretch;gap:10px;margin-top:14px">
-          <button class="btn btn-primary" id="qaPayment">سند قبض</button>
-          <button class="btn btn-primary" id="qaSupPay">سند صرف</button>
-          <button class="btn btn-primary" id="qaPurchase">فاتورة مبيعات</button>
-          <button class="btn btn-primary" id="qaSupPurchase">فاتورة مشتريات</button>
-          <button class="btn btn-primary" id="qaSupplier">إضافة مورد</button>
-          <button class="btn btn-primary" id="qaCustomer">إضافة عميل</button>
+        <div class="qa-grid">
+          <button class="qa-tile" id="qaPayment"><span class="qa-ic">${icon('receive')}</span>سند قبض</button>
+          <button class="qa-tile" id="qaPurchase"><span class="qa-ic">${icon('cart')}</span>فاتورة مبيعات</button>
+          <button class="qa-tile" id="qaCustomer"><span class="qa-ic">${icon('userPlus')}</span>إضافة عميل</button>
+          <button class="qa-tile" id="qaSupplier"><span class="qa-ic">${icon('truck')}</span>إضافة مورد</button>
+          <button class="qa-tile" id="qaSupPay"><span class="qa-ic">${icon('send')}</span>سند صرف</button>
+          <button class="qa-tile" id="qaSupPurchase"><span class="qa-ic">${icon('bag')}</span>فاتورة مشتريات</button>
         </div>
       </div>`;
     document.body.appendChild(wrap);
@@ -1225,7 +1225,7 @@
           </div>
         </div>
         ${monthYearFilterRow('pur', purchasesFilter, customerNames, years, true, true)}
-        <p class="hint">${pgInfo.total} عملية</p>
+        <p class="hint tip">${pgInfo.total} عملية</p>
         ${list.length===0 ? emptyState('لا توجد مشتريات ضمن هذه الفلترة','') : `
         <div class="table-wrap">
         <table>
@@ -1493,7 +1493,7 @@
           </div>
         </div>
         ${monthYearFilterRow('pay', paymentsFilter, customerNames, years, true, true)}
-        <p class="hint">${pgInfo.total} عملية قبض</p>
+        <p class="hint tip">${pgInfo.total} عملية قبض</p>
         ${list.length===0 ? emptyState('لا توجد عمليات قبض ضمن هذه الفلترة','') : `
         <div class="table-wrap">
         <table>
@@ -1703,7 +1703,7 @@
           </div>
         </div>
         ${monthYearFilterRow('inc', incomeFilter, customerNames, years, true)}
-        <p class="hint">${pgInfo.total} عملية · إجمالي المبيعات ${money(totalPrice)} · إجمالي التكلفة ${money(totalCost)} · إجمالي الربح ${money(totalProfit)}</p>
+        <p class="hint"><span class="tip">${pgInfo.total} عملية · </span>إجمالي المبيعات ${money(totalPrice)} · إجمالي التكلفة ${money(totalCost)} · إجمالي الربح ${money(totalProfit)}</p>
         ${rows.length===0 ? emptyState('لا توجد بيانات ضمن هذه الفلترة','') : `
         <div class="table-wrap">
         <table>
@@ -1834,7 +1834,7 @@
           <div class="field"><label>المستحق أكبر من</label><input type="text" inputmode="decimal" autocomplete="off" id="statMinFilter" dir="ltr" style="text-align:left" placeholder="مثال: 300" value="${esc(statementsFilter.min||'')}"></div>
           ${hasFilter ? `<div class="field"><label>&nbsp;</label><button class="btn-clear-blue" id="statClearFilterBtn">إلغاء الفلترة</button></div>` : ''}
         </div>
-        <p class="hint">${list.length} عميل ضمن هذه الفلترة</p>
+        <p class="hint tip">${list.length} عميل ضمن هذه الفلترة</p>
         <p class="hint tip">اضغط على أي عميل لعرض كل عملياته بالتفصيل.</p>
         ${list.length===0?emptyState('لا يوجد عملاء ضمن هذا الفلتر',''):pgSlice('statements', list).map(c=>customerCard(c)).join('')}
       </div>
@@ -1954,9 +1954,9 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.notes ? ' — ' + esc(r.notes) : ''}</div><div class="su-m su-s">${fmtDate(r.date)}</div></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1">قبض${r.count ? ' (' + r.count + ')' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.productName ? ' — ' + esc(s.productName) : ''}</div><div class="su-m su-s">${fmtDate(s.date)}</div></div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName ? '<div class="su-m su-s">' + esc(s.productName) + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
           <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><h3 class="su-name">${esc(name)}</h3></div>
@@ -2052,7 +2052,7 @@ function openCustomerDetail(name){
         <div class="card-head">${filterBtn(!!(historyFilter.customer||historyFilter.month||historyFilter.year))}</div>
         <p class="hint tip">سجل كامل لكل إضافة أو تعديل أو حذف على العملاء والمبيعات والمقبوضات، مع بيان القيمة قبل التعديل وبعده.</p>
         ${monthYearFilterRow('hist', historyFilter, customerNames, years, true)}
-        <p class="hint">${pgInfo.total} حركة ضمن هذه الفلترة</p>
+        <p class="hint tip">${pgInfo.total} حركة ضمن هذه الفلترة</p>
         ${rows.length===0?emptyState('لا يوجد سجل تعديلات ضمن هذه الفلترة',''):`
         <p class="hint tip" style="margin-bottom:8px">اسحب أي صف يميناً/يساراً لقراءة كامل التفاصيل عند تجاوزها ثلاثة أسطر.</p>
         <div class="table-wrap">
@@ -2406,7 +2406,7 @@ function openCustomerDetail(name){
     const key = pgInfo.key, shown = pgInfo.shown, total = pgInfo.total;
     const d = document.createElement('div');
     d.style.cssText = 'text-align:center;margin:12px 0';
-    d.innerHTML = '<p class="hint">يظهر ' + shown + ' من ' + total + '</p><button class="btn btn-ghost" id="pgMoreBtn">عرض ' + PG_SIZE + ' إضافية</button>';
+    d.innerHTML = '<p class="hint tip">يظهر ' + shown + ' من ' + total + '</p><button class="btn btn-ghost" id="pgMoreBtn">عرض ' + PG_SIZE + ' إضافية</button>';
     anchor.after(d);
     d.querySelector('#pgMoreBtn').addEventListener('click', ()=>{ pgLimits[key] = (pgLimits[key] || PG_SIZE) + PG_SIZE; render(); });
   }
@@ -2432,6 +2432,7 @@ function openCustomerDetail(name){
     backup:'<path d="M7 18.500h10.500a4 4 0 0 0 .5-7.97A6 6 0 0 0 6.400 9.600 4.500 4.500 0 0 0 7 18.500z"/><path d="M12 10.500V16M9.500 13.500 12 16l2.500-2.500"/>',
     trash:'<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13.500h9l1-13.500M10 11v6M14 11v6"/>',
     back:'<path d="M9 5l7 7-7 7"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.600a2.600 2.600 0 0 1 5 .9c0 1.700-2.500 2.100-2.500 3.800"/><path d="M12 17.300v.1"/>',
     user:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c0-3.800 3.200-6.200 7.500-6.200s7.500 2.400 7.500 6.200"/>',
     filter:'<path d="M3.500 4.500h17l-6.500 8v6l-4 2v-8z"/>'
   };
@@ -2498,7 +2499,7 @@ function openCustomerDetail(name){
     if(items.length < 2) return '';
     return '<nav class="qs-strip">' + items.map(k=>navButton(k,'qs-tile')).join('') + '</nav>';
   }
-  const TIPS_BTN = '<button type="button" class="top-icon tips-btn" data-tips aria-label="الإرشادات" title="الإرشادات">🧠</button>';
+  const TIPS_BTN = '<button type="button" class="top-icon tips-btn" data-tips aria-label="الإرشادات" title="الإرشادات">' + icon('help') + '</button>';
   document.addEventListener('click', (e)=>{ if(e.target.closest && e.target.closest('[data-tips]')) document.body.classList.toggle('show-tips'); });
   const filterBtn = (active) => '<button type="button" class="btn btn-ghost btn-sort-sm btn-filter' + (active ? ' has' : '') + '" data-filters aria-label="الفلترة" title="الفلترة">' + icon('filter') + '</button>';
   document.addEventListener('click', (e)=>{ if(e.target.closest && e.target.closest('[data-filters]')) document.body.classList.toggle('show-filters'); });
@@ -2524,6 +2525,12 @@ function openCustomerDetail(name){
     bar.innerHTML = '<div class="brand"><button type="button" class="top-icon" data-pageback aria-label="رجوع">' + icon('back') + '</button><h1>' + esc(title) + '</h1></div>' + TIPS_BTN;
     bar.querySelector('[data-pageback]').addEventListener('click', ()=>wrap.remove());
     wrap.insertBefore(bar, modal);
+    // زر الرجوع في الهاتف يغلق صفحة الإضافة ويعيدك إلى ما قبلها
+    try{
+      history.pushState({mkOverlay:true}, '');
+      const mo = new MutationObserver(()=>{ if(!document.body.contains(wrap)){ mo.disconnect(); if(!wrap._byPop && history.state && history.state.mkOverlay) history.back(); } });
+      mo.observe(document.body, {childList:true});
+    }catch(e){}
     // الضغط على الخلفية الفارغة لا يغلق الصفحة (حتى لا تضيع البيانات المدخلة)
     wrap.addEventListener('click', (e)=>{ if(e.target === wrap) e.stopImmediatePropagation(); }, true);
   }
@@ -2553,6 +2560,7 @@ function openCustomerDetail(name){
     // زر الرجوع يغلق النافذة المفتوحة أولاً
     const open = document.querySelectorAll('.overlay');
     if(open.length){
+      open[open.length-1]._byPop = true;
       open[open.length-1].remove();
       if(currentTab !== 'home' && !inPageEntry()) history.pushState({mkPage:true}, '');
       return;

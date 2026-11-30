@@ -83,14 +83,14 @@ function vAcc(){const s=S(),un=s.payments.filter(p=>!p.accountId&&isCash(p));
   ${s.accounts.map(a=>`<tr><td class="name-cell">${E(a.name)}</td><td>${a.type==='bank'?'بنك':'صندوق'}</td><td class="num">${M(a.opening)}</td><td class="num">${M(accBal(a))}</td><td><button class="icon-btn" data-act="editAcc" data-id="${a.id}" title="تعديل">✎</button><button class="icon-btn" data-act="delAcc" data-id="${a.id}">✕</button></td></tr>`).join('')}
   </tbody><tfoot><tr><td style="font-weight:800">الإجمالي</td><td></td><td></td><td class="num" style="font-weight:800">${M(sum(s.accounts,accBal))}</td><td></td></tr></tfoot></table></div>`
   :'<div class="empty"><b>لا توجد حسابات</b>أضف صندوقاً أو حساباً بنكياً، ثم اختره عند تسجيل كل قبض.</div>'}
-  <p class="hint">مقبوضات بلا حساب محدد: ${un.length} (${M(sum(un,x=>x.amount))}) <span class="tip"> — لا تدخل في أرصدة الحسابات.</span></p></div>`;}
+  <p class="hint tip">مقبوضات بلا حساب محدد: ${un.length} (${M(sum(un,x=>x.amount))}) <span class="tip"> — لا تدخل في أرصدة الحسابات.</span></p></div>`;}
 
 function vInv(){const s=S(),free=s.purchases.filter(p=>!s.inventory.some(i=>i.purchaseId===p.id))
     .sort((x,y)=>(y.date||'').localeCompare(x.date||'')).slice(0,150);
   const opts=`<option value="">ربط ببيعة…</option>`+free.map(p=>`<option value="${p.id}">${E(p.customerName)} — ${E(p.productName||'')} — ${D(p.date)}</option>`).join('');
   const sups=supNames();
   return `<div class="card"><div class="card-head"><h2>المخزون</h2><button class="btn btn-primary btn-sm" data-act="addItem">+ جهاز</button></div>
-  <p class="hint">في المخزون: ${s.inventory.filter(i=>i.status!=='sold').length} جهاز · قيمته ${M(sum(s.inventory.filter(i=>i.status!=='sold'),i=>i.cost))}. <span class="tip">ربط الجهاز ببيعة يضبط التكلفة والربح والمورّد فيها تلقائياً.</span></p>
+  <p class="hint tip">في المخزون: ${s.inventory.filter(i=>i.status!=='sold').length} جهاز · قيمته ${M(sum(s.inventory.filter(i=>i.status!=='sold'),i=>i.cost))}. <span class="tip">ربط الجهاز ببيعة يضبط التكلفة والربح والمورّد فيها تلقائياً.</span></p>
   ${s.inventory.length?`<div class="table-wrap"><table style="table-layout:auto"><thead><tr><th>الجهاز</th><th>IMEI</th><th>المورّد</th><th>التكلفة</th><th>الحالة</th><th></th></tr></thead><tbody>
   ${A().pgSlice('inv',s.inventory.slice().sort((x,y)=>(y.date||'').localeCompare(x.date||''))).map(i=>`<tr><td class="name-cell">${E(i.name)}</td><td class="muted">${E(i.imei)||'—'}</td><td>${E(i.supplier)||'—'}</td><td class="num">${M(i.cost)}</td>
   <td>${i.status==='sold'?'<span class="badge badge-ok">مباع</span>':`<select data-link="${i.id}">${opts}</select>`}</td><td><button class="icon-btn" data-act="delItem" data-id="${i.id}">✕</button></td></tr>`).join('')}
