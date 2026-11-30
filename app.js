@@ -1116,10 +1116,8 @@
   function openQuickAddMenu(){
     const wrap = document.createElement("div");
     wrap.className = "overlay";
-    wrap.style.alignItems = "flex-start";
-    wrap.style.paddingTop = "12vh";
     wrap.innerHTML = `
-      <div class="modal" style="max-width:360px">
+      <div class="modal qa-modal">
         <div class="qa-grid">
           <button class="qa-tile" id="qaPayment"><span class="qa-ic">${icon('receive')}</span>سند قبض</button>
           <button class="qa-tile" id="qaPurchase"><span class="qa-ic">${icon('cart')}</span>فاتورة مبيعات</button>
@@ -1129,6 +1127,8 @@
           <button class="qa-tile" id="qaSupPurchase"><span class="qa-ic">${icon('bag')}</span>فاتورة مشتريات</button>
         </div>
       </div>`;
+    pageify(wrap);
+    { const tb = wrap.querySelector('.tips-btn'); if(tb) tb.remove(); }
     document.body.appendChild(wrap);
     wrap.addEventListener("click",(e)=>{ if(e.target===wrap) document.body.removeChild(wrap); });
     document.getElementById("qaCustomer").addEventListener("click", ()=>{ document.body.removeChild(wrap); openCustomerModal(null); });

@@ -445,3 +445,14 @@ body.show-tips .tips-btn,body.show-tips .overlay.page .tips-btn{background:var(-
 .qa-tile:active{transform:scale(.96);}
 .qa-ic{width:46px;height:46px;border-radius:50%;background:#8a7a75;color:#fff;display:flex;align-items:center;justify-content:center;}
 .qa-ic svg{width:24px;height:24px;}
+
+/* كل مستوى منفصل عن الذي قبله: لا تظهر الصفحة التي خلفه */
+.overlay{background:var(--bg);}
+/* قائمة الإضافة بنمط لوحات One UI */
+.overlay.page .modal.qa-modal{background:transparent;padding:0;max-width:560px!important;}
+.qa-grid{gap:12px;margin-top:6px;}
+.qa-tile{border-radius:32px;padding:22px 8px 18px;gap:10px;font-size:15px;}
+html[data-theme="dark"] .qa-tile{background:#352c2a;color:#f3eeec;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+html[data-theme="light"] .qa-tile{background:#fff;color:#0d0d0d;box-shadow:inset 0 0 0 1px #ececec;}
+.qa-ic{width:54px;height:54px;}
+.qa-ic svg{width:26px;height:26px;}
