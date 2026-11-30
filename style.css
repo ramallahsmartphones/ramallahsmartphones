@@ -431,3 +431,9 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .stmt-ui .su-ft b{color:#f3eeec;}
 .stmt-ui .su-wa{background:#25D366;color:#fff;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;}
 .stmt-ui.capturing .share-hide{display:none;}
+/* html2canvas draws inset shadows as dark blocks: use a plain border of the same look while capturing */
+.modal.stmt-ui.capturing{box-shadow:none;}
+.stmt-ui.capturing .su-p{box-shadow:none;border:1px solid rgba(255,255,255,.07);padding:11px 13px;}
+.stmt-ui.capturing .su-duebox{padding:13px 15px;}
+/* سطر القبض: الاسم والتاريخ في سطر واحد */
+.stmt-ui .su-line{display:flex;align-items:center;gap:12px;white-space:nowrap;}
