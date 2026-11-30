@@ -456,3 +456,7 @@ html[data-theme="dark"] .qa-tile{background:#352c2a;color:#f3eeec;box-shadow:ins
 html[data-theme="light"] .qa-tile{background:#fff;color:#0d0d0d;box-shadow:inset 0 0 0 1px #ececec;}
 .qa-ic{width:54px;height:54px;}
 .qa-ic svg{width:26px;height:26px;}
+
+/* مشاركة كشف الحساب كصورة: html2canvas لا يرسم الظل الداخلي (inset) بشكل صحيح، لذلك يُستبدل بحدّ عادي */
+.stmt-ui .su-p{box-shadow:none;border:1px solid rgba(255,255,255,.09);}
+.modal.stmt-ui{box-shadow:none;}
