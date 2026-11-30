@@ -1120,7 +1120,6 @@
     wrap.style.paddingTop = "12vh";
     wrap.innerHTML = `
       <div class="modal" style="max-width:360px">
-        <h3>إضافة جديد</h3>
         <div class="qa-grid">
           <button class="qa-tile" id="qaPayment"><span class="qa-ic">${icon('receive')}</span>سند قبض</button>
           <button class="qa-tile" id="qaPurchase"><span class="qa-ic">${icon('cart')}</span>فاتورة مبيعات</button>
@@ -2525,12 +2524,6 @@ function openCustomerDetail(name){
     bar.innerHTML = '<div class="brand"><button type="button" class="top-icon" data-pageback aria-label="رجوع">' + icon('back') + '</button><h1>' + esc(title) + '</h1></div>' + TIPS_BTN;
     bar.querySelector('[data-pageback]').addEventListener('click', ()=>wrap.remove());
     wrap.insertBefore(bar, modal);
-    // زر الرجوع في الهاتف يغلق صفحة الإضافة ويعيدك إلى ما قبلها
-    try{
-      history.pushState({mkOverlay:true}, '');
-      const mo = new MutationObserver(()=>{ if(!document.body.contains(wrap)){ mo.disconnect(); if(!wrap._byPop && history.state && history.state.mkOverlay) history.back(); } });
-      mo.observe(document.body, {childList:true});
-    }catch(e){}
     // الضغط على الخلفية الفارغة لا يغلق الصفحة (حتى لا تضيع البيانات المدخلة)
     wrap.addEventListener('click', (e)=>{ if(e.target === wrap) e.stopImmediatePropagation(); }, true);
   }
@@ -2555,16 +2548,19 @@ function openCustomerDetail(name){
     window.scrollTo(0, 0);
     if(inPageEntry()) history.back();
   }
+  // ---------- زر الرجوع في الهاتف: يرجع دائماً مستوى واحداً (نافذة/صفحة الإضافة ← الصفحة الداخلية ← الرئيسية) ----------
+  // كل نافذة (overlay) تأخذ مدخلاً في سجل المتصفح عند فتحها ويُزال عند إغلاقها بأي طريقة
+  let ovDepth = 0, ovIgnore = 0;
+  new MutationObserver(()=>{
+    const want = document.querySelectorAll('.overlay').length;
+    while(ovDepth < want){ history.pushState({mkOverlay:true}, ''); ovDepth++; }
+    if(ovDepth > want){ const n = ovDepth - want; ovDepth = want; ovIgnore++; history.go(-n); }
+  }).observe(document.body, {childList:true});
   window.addEventListener('popstate', ()=>{
+    if(ovIgnore > 0){ ovIgnore--; return; }
     if(!ready) return;
-    // زر الرجوع يغلق النافذة المفتوحة أولاً
     const open = document.querySelectorAll('.overlay');
-    if(open.length){
-      open[open.length-1]._byPop = true;
-      open[open.length-1].remove();
-      if(currentTab !== 'home' && !inPageEntry()) history.pushState({mkPage:true}, '');
-      return;
-    }
+    if(open.length){ if(ovDepth > 0) ovDepth--; open[open.length-1].remove(); return; }
     if(currentTab !== 'home' && !inPageEntry()){ currentTab = 'home'; render(); window.scrollTo(0, 0); }
   });
 

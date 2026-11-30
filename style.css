@@ -440,8 +440,8 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .tips-btn svg{width:24px;height:24px;}
 body.show-tips .tips-btn,body.show-tips .overlay.page .tips-btn{background:var(--ink)!important;color:var(--bg)!important;box-shadow:none;}
 /* قائمة إضافة جديد: ثلاثة أسطر، لكل نوع إطار ورمز */
-.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+.qa-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px;}
 .qa-tile{border:0;background:var(--fill);color:var(--ink);border-radius:22px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;font-size:14.5px;font-weight:600;cursor:pointer;font-family:var(--font);box-shadow:inset 0 0 0 1px var(--line);}
 .qa-tile:active{transform:scale(.96);}
-.qa-ic{width:46px;height:46px;border-radius:50%;background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;}
+.qa-ic{width:46px;height:46px;border-radius:50%;background:#8a7a75;color:#fff;display:flex;align-items:center;justify-content:center;}
 .qa-ic svg{width:24px;height:24px;}
