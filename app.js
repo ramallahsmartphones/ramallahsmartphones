@@ -268,6 +268,30 @@
     }
     return buildPdf(pages);
   }
+  // كشف العميل الداكن: صفحات A4 بنفس مظهر البرنامج، والقص بين العمليات فقط
+  function statementToPdf(canvas, cuts, panels, sc){
+    const W = canvas.width, H = canvas.height, pageH = Math.round(W * 842 / 595), pages = [];
+    const R = Math.round(14 * sc), M = Math.round(10 * sc) + R, cap = pageH - 2 * M;
+    const inPanel = yy => panels.find(p=>yy > p.y + 1 && yy < p.y + p.h - 1);
+    let y = 0, guard = 0;
+    while(y < H - 1 && guard++ < 300){
+      let end = Math.min(H, y + cap);
+      if(end < H){ const ok = cuts.filter(c=>c <= end && c > y + cap * 0.5); if(ok.length) end = Math.floor(Math.max.apply(null, ok)); }
+      const part = document.createElement('canvas'); part.width = W; part.height = pageH;
+      const ctx = part.getContext('2d'); ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, W, pageH);
+      ctx.drawImage(canvas, 0, y, W, end - y, 0, M, W, end - y);
+      const round = (p, edge, dir)=>{      // close the rounded panel where the page cuts through it
+        ctx.fillStyle = p.color; ctx.beginPath(); ctx.moveTo(p.x, edge); ctx.arcTo(p.x, edge + dir * R, p.x + R, edge + dir * R, R);
+        ctx.arcTo(p.x + p.w, edge + dir * R, p.x + p.w, edge, R); ctx.lineTo(p.x + p.w, edge); ctx.closePath(); ctx.fill(); };
+      const first = inPanel(y), last = end < H ? inPanel(end) : null;
+      if(first) round(first, M, -1);
+      if(last) round(last, M + end - y, 1);
+      const bin = atob(part.toDataURL('image/jpeg', 0.92).split(',')[1]), bytes = new Uint8Array(bin.length);
+      for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      pages.push({ jpeg: bytes, w: W, h: pageH }); y = end;
+    }
+    return buildPdf(pages);
+  }
   async function sharePdf(title, blob, filename){
     const safe = (filename||title||'كشف').replace(/[\\/:*?"<>|]/g,'').trim() || 'كشف';
     const file = new File([blob], safe + '.pdf', { type: 'application/pdf' });
@@ -709,7 +733,8 @@
   }
   async function shareElementAsImage(title, element, filename){
     if(typeof html2canvas !== 'function'){ showToast("تعذّر تحميل أداة التصوير — تحقق من اتصالك بالإنترنت"); return; }
-    const needsPages = !element.classList.contains('stmt-ui') && element.scrollHeight > element.clientHeight + 2;   // it needed scrolling on the phone = more than one page -> PDF
+    const isUi = element.classList.contains('stmt-ui');
+    let needsPages = !isUi && element.scrollHeight > element.clientHeight + 2, panels = [], scale = 1;   // it needed scrolling on the phone = more than one page -> PDF
     const hadWrap = document.body.classList.contains('wrap-cells');
     document.body.classList.add('wrap-cells');            // every cell shown in full, no "…" truncation
     const restore = expandScrollAreas(element);           // no height caps / scrollbars
@@ -723,6 +748,14 @@
       const sc = Math.max(1, Math.min(dpr, Math.sqrt(14e6 / (w0 * h0))));
       const top = element.getBoundingClientRect().top;
       cuts = Array.prototype.map.call(element.querySelectorAll('tbody tr, .stmt-sum, .stmt-sec'), r=>(r.getBoundingClientRect().bottom - top) * sc);
+      if(isUi){
+        const er = element.getBoundingClientRect(); scale = sc;
+        needsPages = er.height > window.innerHeight + 2;       // taller than the phone screen -> PDF
+        panels = Array.prototype.map.call(element.querySelectorAll('.su-p'), b=>{
+          const r = b.getBoundingClientRect(); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, color: getComputedStyle(b).backgroundColor }; });
+        // cut after a whole panel, or between two rows of the same panel (never after its last row)
+        cuts = Array.prototype.map.call(element.querySelectorAll('.su-p, .su-p > .su-row:not(:last-child)'), r=>(r.getBoundingClientRect().bottom - er.top) * sc);
+      }
       if(isStmt){
         const er = element.getBoundingClientRect();
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
@@ -733,7 +766,7 @@
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
     if(needsPages){
-      try{ await sharePdf(title, canvasToPdf(canvas, cuts, frames), filename); return; }
+      try{ await sharePdf(title, isUi ? statementToPdf(canvas, cuts, panels, scale) : canvasToPdf(canvas, cuts, frames), filename); return; }
       catch(e){ console.error(e); }                       // if the PDF fails for any reason, fall back to images below
     }
     const MAX = 12000, blobs = [];
@@ -1917,12 +1950,11 @@ function openCustomerDetail(name){
         const a = Number(r.amount)||0;
         if(a>0 && a<=100 && counts[a]>4){
           let g = groups[a];
-          if(!g){ g = groups[a] = { id:'grp_'+a, date:r.date, amount:0, count:0, unit:a, notes:'' }; out.push(g); }
-          g.amount += a; g.count++;
+          if(!g){ g = groups[a] = { id:'grp_'+a, date:r.date, amount:0 }; out.push(g); }
+          g.amount += a;
           if((r.date||'') > (g.date||'')) g.date = r.date;
         } else out.push(r);
       });
-      out.forEach(r=>{ if(r.count) r.notes = `${num(r.unit)} × ${r.count} مرات`; });
       return out;
     }
 
@@ -1942,8 +1974,7 @@ function openCustomerDetail(name){
         }
         countedReceipts = unmatched;
         const shownIds = new Set(unmatched.map(r=>r.id));
-        const extras = receipts.slice(0,4).filter(r=>!shownIds.has(r.id))
-          .map(r=>Object.assign({}, r, { notes: '(مُسوّاة) ' + (r.notes||'') }));
+        const extras = receipts.slice(0,4).filter(r=>!shownIds.has(r.id));
         displayReceipts = groupRepeatedReceipts(unmatched).concat(extras)
           .sort((a,b)=>(b.date||"").localeCompare(a.date||""));
       }
@@ -1954,7 +1985,7 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.notes ? ' — ' + esc(r.notes) : ''}</div><div class="su-m su-s">${fmtDate(r.date)}</div></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1 su-line"><span>قبض</span><span class="su-m su-s">${fmtDate(r.date)}</span></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
         <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>شراء${s.productName ? ' — ' + esc(s.productName) : ''}</div><div class="su-m su-s">${fmtDate(s.date)}</div></div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
