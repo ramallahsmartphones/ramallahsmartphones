@@ -258,17 +258,26 @@
       else if(end < H){ const okP = prefer.filter(c=>c <= end && c > y + cap * 0.5), ok = okP.length ? okP : cuts.filter(c=>c <= end && c > y + cap * 0.5); if(ok.length) end = Math.floor(Math.max.apply(null, ok)); }
       if(end <= y) end = Math.min(H, y + cap);
       const bottomM = M, bodyTop = topM + headH, bodyBottom = bodyTop + (end - y);
-      const part = document.createElement('canvas'); part.width = W; part.height = bodyBottom + bottomM;
+      const part = document.createElement('canvas'); part.width = W; part.height = dark ? pageH : bodyBottom + bottomM;
       const ctx = part.getContext('2d'); ctx.fillStyle = dark ? '#000000' : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
       if(sec) ctx.drawImage(canvas, 0, Math.round(sec.y), W, headH, 0, topM, W, headH);   // repeat the column headings of a table that continues here
       ctx.drawImage(canvas, 0, y, W, end - y, 0, bodyTop, W, end - y);
       const endSec = end < H ? inBody(end) : null;                             // the page ends inside a table: close its frame
       if(endSec){ ctx.strokeStyle = '#16283f'; ctx.lineWidth = 2 * sc; ctx.beginPath(); ctx.moveTo(endSec.x, bodyBottom - sc); ctx.lineTo(endSec.x + endSec.w, bodyBottom - sc); ctx.stroke(); }
-      if(dark){                                                                   // a panel split across pages: close its edge on both pages
-        const sp = inPanel(y), ep = end < H ? inPanel(end) : null;
-        ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2 * ((opts && opts.sc) || 1);
-        if(sp){ ctx.beginPath(); ctx.moveTo(sp.x, topM + 1); ctx.lineTo(sp.x + sp.w, topM + 1); ctx.stroke(); }
-        if(ep){ ctx.beginPath(); ctx.moveTo(ep.x, bodyBottom - 1); ctx.lineTo(ep.x + ep.w, bodyBottom - 1); ctx.stroke(); }
+      if(dark){                                                                   // a panel split across pages: close it with rounded corners on both pages, like in the app
+        const sp = inPanel(y), ep = end < H ? inPanel(end) : null, r = 28 * ((opts && opts.sc) || 1), lw = (opts && opts.sc) || 1;
+        const cap_ = (p, yy, top)=>{
+          ctx.save();
+          const sh = ()=>{ if(top){ ctx.moveTo(p.x, yy + r); ctx.arcTo(p.x, yy, p.x + r, yy, r); ctx.lineTo(p.x + p.w - r, yy); ctx.arcTo(p.x + p.w, yy, p.x + p.w, yy + r, r); }
+                           else { ctx.moveTo(p.x, yy - r); ctx.arcTo(p.x, yy, p.x + r, yy, r); ctx.lineTo(p.x + p.w - r, yy); ctx.arcTo(p.x + p.w, yy, p.x + p.w, yy - r, r); } };
+          ctx.beginPath(); ctx.rect(p.x - lw, top ? yy - lw : yy - r, p.w + 2 * lw, r + lw);       // black out the square corner outside the arc
+          sh(); ctx.lineTo(p.x + p.w, top ? yy + r : yy - r); ctx.closePath();
+          ctx.fillStyle = '#000000'; ctx.fill('evenodd');
+          ctx.beginPath(); sh(); ctx.strokeStyle = '#46403e'; ctx.lineWidth = lw; ctx.stroke();
+          ctx.restore();
+        };
+        if(sp) cap_(sp, topM, true);
+        if(ep) cap_(ep, bodyBottom, false);
       }
       const bin = atob(part.toDataURL('image/jpeg', 0.92).split(',')[1]), bytes = new Uint8Array(bin.length);
       for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -734,8 +743,10 @@
       if(element.classList.contains('stmt-ui')){
         const er0 = element.getBoundingClientRect();
         const pans = Array.prototype.map.call(element.querySelectorAll('.su-p'), b=>{ const r = b.getBoundingClientRect(); return { x:(r.left - er0.left) * sc, y:(r.top - er0.top) * sc, w: r.width * sc, h: r.height * sc }; });
-        cuts = Array.prototype.map.call(element.querySelectorAll('.su-row'), r=>(r.getBoundingClientRect().bottom - top) * sc);
-        pdfOpts = { dark:true, sc, panels:pans, prefer:pans.map(p=>p.y + p.h) };
+        const rowCuts = Array.prototype.map.call(element.querySelectorAll('.su-row'), r=>(r.getBoundingClientRect().bottom - top) * sc)
+          .filter(c=>{ const p = pans.find(q=>c > q.y && c < q.y + q.h); return p && (p.y + p.h - c) > 26 * sc && (c - p.y) > 26 * sc; });   // never leave a sliver of a panel alone on a page
+        cuts = rowCuts.concat(pans.map(p=>p.y + p.h));
+        pdfOpts = { dark:true, sc, panels:pans, prefer:[] };
       }
       if(isStmt){
         const er = element.getBoundingClientRect();
@@ -1339,33 +1350,27 @@
     const wrap = document.createElement("div");
     wrap.className = "overlay";
     wrap.innerHTML = `
-      <div class="modal" style="max-height:92vh;overflow-y:auto">
+      <div class="modal inv">
         <h3>${editing?'تعديل فاتورة مبيعات':'فاتورة مبيعات'}</h3>
-        <div style="${salesBox}">
-        <div style="${secTitle('var(--ac)')}">فاتورة مبيعات</div>
-        <div class="grid2">
-          <div class="field grow"><label>اسم العميل *</label>${comboHTML('pf_name','ابحث واختر العميل من القائمة',editing?editing.customerName:'')}</div>
-          <div class="field"><label>تاريخ البيع *</label><input type="date" id="pf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
-          <div class="field"><label>السعر *</label><input type="number" id="pf_price" value="${editing&&editing.price?editing.price:''}"></div>
-          <div class="field"><label>المبلغ المدفوع</label><input type="number" id="pf_paid" min="0" value="${linkedPay&&linkedPay.amount?linkedPay.amount:''}" placeholder="0"></div>
-          <div class="field" id="pf_account_f"><label>الحساب (+)</label>${accountSelectHTML('pf_account', linkedPay&&linkedPay.accountId)}</div>
-          <div class="field" id="pf_inst_f"><label>القسط الشهري</label><input type="number" id="pf_inst" value="${editing&&editing.plan?editing.plan.amount:''}"></div>
-          <div class="field" id="pf_due_f"><label>تاريخ الاستحقاق</label><input type="date" id="pf_due" lang="en-GB" dir="ltr" value="${editing&&editing.plan?esc(editing.plan.firstDue):addMonthsStr(editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10),1)}"></div>
+        <div class="inv-g inv-g1">
+          <div class="field inv-f"><span class="inv-ic">${icon('user')}</span><label>اسم العميل *</label>${comboHTML('pf_name','اختر العميل',editing?editing.customerName:'')}</div>
+          <div class="field inv-f"><span class="inv-ic">${icon('calendar')}</span><label>تاريخ البيع *</label><input type="date" id="pf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
+          <div class="field inv-f"><span class="inv-ic">${icon('tag')}</span><label>السعر *</label><input type="number" id="pf_price" value="${editing&&editing.price?editing.price:''}"></div>
+          <div class="field inv-f"><span class="inv-ic">${icon('receive')}</span><label>المبلغ المدفوع</label><input type="number" id="pf_paid" min="0" value="${linkedPay&&linkedPay.amount?linkedPay.amount:''}" placeholder="0"></div>
+          <div class="field inv-f" id="pf_account_f"><span class="inv-ic">${icon('bank')}</span><label>الحساب (+)</label>${accountSelectHTML('pf_account', linkedPay&&linkedPay.accountId)}</div>
+          <div class="field inv-f" id="pf_inst_f"><span class="inv-ic">${icon('repeat')}</span><label>القسط الشهري</label><input type="number" id="pf_inst" value="${editing&&editing.plan?editing.plan.amount:''}"></div>
+          <div class="field inv-f" id="pf_due_f"><span class="inv-ic">${icon('calendar')}</span><label>تاريخ الاستحقاق</label><input type="date" id="pf_due" lang="en-GB" dir="ltr" value="${editing&&editing.plan?esc(editing.plan.firstDue):addMonthsStr(editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10),1)}"></div>
         </div>
+        <div class="inv-g inv-g2">
+          <div class="field inv-f"><span class="inv-ic">${icon('truck')}</span><label>المورّد</label>${comboHTML('pf_supplier','اختر المورّد',editing?editing.supplier:'')}</div>
+          <div class="field inv-f"><span class="inv-ic">${icon('device')}</span><label>اسم المنتج</label><input type="text" id="pf_product" dir="auto" value="${editing?esc(editing.productName):''}" placeholder="مثال: Redmi 13C 256"></div>
+          <div class="field inv-f"><span class="inv-ic">${icon('statement')}</span><label>التكلفة</label><input type="number" id="pf_cost" value="${editing&&editing.cost?editing.cost:''}"></div>
+          <div class="field inv-f"><span class="inv-ic">${icon('receive')}</span><label>المبلغ المدفوع</label><input type="number" id="pf_supPaid" min="0" value="${linkedSupPay&&linkedSupPay.amount?linkedSupPay.amount:''}" placeholder="0"></div>
+          <div class="field inv-f" id="pf_supAccount_f"><span class="inv-ic">${icon('bank')}</span><label>الحساب (−)</label>${accountSelectHTML('pf_supAccount', linkedSupPay&&linkedSupPay.accountId)}</div>
         </div>
-        <div style="${buyBox}">
-        <div style="${secTitle('var(--ink)')}">فاتورة مشتريات</div>
-        <div class="grid2">
-          <div class="field grow"><label>المورّد</label>${comboHTML('pf_supplier','ابحث واختر المورّد من القائمة',editing?editing.supplier:'')}</div>
-          <div class="field grow"><label>اسم المنتج</label><input type="text" id="pf_product" dir="auto" value="${editing?esc(editing.productName):''}" placeholder="مثال: Redmi 13C 256"></div>
-          <div class="field"><label>التكلفة</label><input type="number" id="pf_cost" value="${editing&&editing.cost?editing.cost:''}"></div>
-          <div class="field"><label>المبلغ المدفوع</label><input type="number" id="pf_supPaid" min="0" value="${linkedSupPay&&linkedSupPay.amount?linkedSupPay.amount:''}" placeholder="0"></div>
-          <div class="field" id="pf_supAccount_f"><label>الحساب (−)</label>${accountSelectHTML('pf_supAccount', linkedSupPay&&linkedSupPay.accountId)}</div>
-        </div>
-        </div>
-        <div class="grid2">
-          <div class="field grow"><label>ملاحظات</label><input type="text" id="pf_notes" dir="auto" value="${editing?esc(editing.notes):''}"></div>
-          <div class="field"><label>الربح (تلقائي)</label><input type="number" id="pf_profit_display" value="${editing?((editing.price||0)-(editing.cost||0)):0}" disabled style="background:var(--fill);color:var(--muted)"></div>
+        <div class="inv-g inv-g3 inv-tiles">
+          <div class="inv-tile"><label>ملاحظات</label><input type="text" id="pf_notes" dir="auto" value="${editing?esc(editing.notes):''}" placeholder="—"></div>
+          <div class="inv-tile"><label>الربح (تلقائي)</label><input type="number" id="pf_profit_display" value="${editing?((editing.price||0)-(editing.cost||0)):0}" disabled></div>
         </div>
         <p class="hint tip">الربح = السعر − التكلفة. المبلغ المدفوع في فاتورة المبيعات يُسجَّل كسند قبض (يزيد الحساب)، والمبلغ المدفوع في فاتورة المشتريات يُسجَّل كسند صرف للمورّد (ينقص الحساب). العميل والمورّد يُختاران من القوائم المسجّلة فقط.</p>
         <div class="modal-actions">
@@ -1967,7 +1972,7 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1">قبض${r.count ? ' (' + r.count + ')' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
         <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName ? '<div class="su-m su-s">' + esc(s.productName) + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
@@ -2446,6 +2451,10 @@ function openCustomerDetail(name){
     trash:'<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13.500h9l1-13.500M10 11v6M14 11v6"/>',
     back:'<path d="M9 5l7 7-7 7"/>',
     help:'<circle cx="12" cy="12" r="9"/><path d="M9.500 9.600a2.600 2.600 0 0 1 5 .9c0 1.700-2.500 2.100-2.500 3.800"/><path d="M12 17.300v.1"/>',
+    tag:'<path d="M3.500 12.500v-8a1 1 0 0 1 1-1h8l8 8-9 9z"/><circle cx="8" cy="8" r="1.300"/>',
+    repeat:'<path d="M4 12a8 8 0 0 1 13.500-5.800L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 20v-4.500h4.500"/>',
+    device:'<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
+    note:'<path d="M5 4h14v16H5z"/><path d="M8.500 9h7M8.500 13h7M8.500 17h4"/>',
     user:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c0-3.800 3.200-6.200 7.500-6.200s7.500 2.400 7.500 6.200"/>',
     filter:'<path d="M3.500 4.500h17l-6.500 8v6l-4 2v-8z"/>'
   };

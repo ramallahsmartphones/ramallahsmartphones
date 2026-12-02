@@ -460,3 +460,25 @@ html[data-theme="light"] .qa-tile{background:#fff;color:#0d0d0d;box-shadow:inset
 /* مشاركة كشف الحساب كصورة: html2canvas لا يرسم الظل الداخلي (inset) بشكل صحيح، لذلك يُستبدل بحدّ عادي */
 .stmt-ui .su-p{box-shadow:none;border:1px solid rgba(255,255,255,.09);}
 .modal.stmt-ui{box-shadow:none;}
+
+/* ===== فاتورة المبيعات بنمط سامسونج: ثلاث مجموعات بتدرّج رمادي بسيط ===== */
+html[data-theme="dark"] .inv{--g1:#2c2c2c;--g2:#363636;--g3:#404040;--gring:transparent;--ghi:rgba(255,255,255,.09);--tile:rgba(255,255,255,.06);--ic:rgba(255,255,255,.14);--gmut:#bdbdbd;}
+html[data-theme="light"] .inv{--g1:#ffffff;--g2:#f7f7f7;--g3:#efefef;--gring:#e3e3e3;--ghi:rgba(0,0,0,.06);--tile:rgba(0,0,0,.05);--ic:rgba(0,0,0,.08);--gmut:#6b6b6b;}
+.overlay.page .modal.inv{background:transparent;padding:0;max-width:560px!important;}
+.inv .inv-g{border-radius:28px;padding:8px 14px;margin-bottom:8px;border:1px solid var(--gring);}
+.inv .inv-g1{background:var(--g1);}.inv .inv-g2{background:var(--g2);}.inv .inv-g3{background:var(--g3);}
+.overlay.page .inv .inv-f{min-height:46px;gap:10px;}
+.inv .inv-ic{width:32px;height:32px;flex:none;border-radius:50%;background:var(--ic);display:flex;align-items:center;justify-content:center;}
+.inv .inv-ic svg{width:17px;height:17px;}
+.overlay.page .inv .field > label{font-size:14.5px;color:var(--ink);font-weight:500;}
+.inv input,.inv select{border-radius:999px;background:var(--ghi);padding:8px 14px;font-size:14.5px;}
+.inv .inv-tiles{display:flex;gap:8px;padding:8px;}
+.inv .inv-tile{flex:1;min-width:0;border-radius:20px;background:var(--tile);padding:8px 12px;}
+.inv .inv-tile label{margin:0 0 2px;font-size:12px;color:var(--gmut);}
+.inv .inv-tile input{width:100%;border-radius:10px;background:transparent;padding:2px 0;font-size:16px;font-weight:600;box-shadow:none;}
+.inv .inv-tile input:disabled{color:var(--ink);opacity:1;}
+.inv .modal-actions{width:auto;gap:10px;margin-top:6px;}
+.inv .modal-actions .btn{flex:1;border-radius:999px;padding:12px;font-weight:600;}
+html[data-theme="dark"] .inv .btn-ghost{background:#2a2a2a;color:#f1f1f1;}
+html[data-theme="dark"] .inv .btn-primary{background:#e6e6e6;color:#1a1a1a;}
+html[data-theme="light"] .inv .btn-primary{background:#1a1a1a;color:#fff;}
