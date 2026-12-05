@@ -767,7 +767,7 @@
         cuts = rowCuts.concat(pans.map(p=>p.y + p.h));
         const lightUi = document.documentElement.getAttribute('data-theme') === 'light';
         const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : (cssv('--sx-bg') || '#000000'), edge: lightUi ? '#dcdcdc' : (cssv('--sx-edge') || '#3a3a3c') };
+        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : (cssv('--sx-bg') || '#000000'), edge: lightUi ? '#d0d0d0' : (cssv('--sx-edge') || '#3a3a3c') };
       }
       if(isStmt){
         const er = element.getBoundingClientRect();
