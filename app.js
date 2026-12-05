@@ -12,7 +12,7 @@
     root.setAttribute('data-accent', uiGet(UI_ACCENT_KEY, 'blue'));
     root.setAttribute('data-dark', uiGet(UI_DARK_KEY, 'black'));
     const m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', dark ? (uiGet(UI_DARK_KEY, 'black') === 'black' ? '#000000' : '#5b5056') : '#f2f2f2');
+    if(m) m.setAttribute('content', dark ? (uiGet(UI_DARK_KEY, 'black') === 'black' ? '#000000' : '#2f2420') : '#f2f2f2');
   }
   applyUiTheme();
   try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUiTheme); }catch(e){}
@@ -34,7 +34,7 @@
     return '<div class="card"><div class="card-head"><h2>المظهر</h2></div>' +
       '<div class="seg">' + tb('auto', 'تلقائي') + tb('light', 'فاتح') + tb('dark', 'داكن') + '</div>' +
       '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">لون الوضع الداكن</h2></div>' +
-      '<div class="seg">' + db('black', 'أسود سامسونج') + db('warm', 'بنفسجي دافئ') + '</div>' +
+      '<div class="seg">' + db('black', 'أسود سامسونج') + db('warm', 'بني دافئ') + '</div>' +
       '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">الاهتزاز عند اللمس</h2></div>' +
       '<div class="seg">' + hb('on', 'تشغيل') + hb('off', 'إيقاف') + '</div>' +
       '<p class="hint tip">«تلقائي» يتبع إعداد الهاتف. هذا الاختيار خاص بهذا الجهاز فقط.</p>' +
@@ -278,7 +278,7 @@
       if(end <= y) end = Math.min(H, y + cap);
       const bottomM = M, bodyTop = topM + headH, bodyBottom = bodyTop + (end - y);
       const part = document.createElement('canvas'); part.width = W; part.height = dark ? pageH : bodyBottom + bottomM;
-      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? ((opts && opts.bg) || '#5b5056') : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
+      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? ((opts && opts.bg) || '#2f2420') : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
       if(sec) ctx.drawImage(canvas, 0, Math.round(sec.y), W, headH, 0, topM, W, headH);   // repeat the column headings of a table that continues here
       ctx.drawImage(canvas, 0, y, W, end - y, 0, bodyTop, W, end - y);
       const endSec = end < H ? inBody(end) : null;                             // the page ends inside a table: close its frame
@@ -291,8 +291,8 @@
                            else { ctx.moveTo(p.x, yy - r); ctx.arcTo(p.x, yy, p.x + r, yy, r); ctx.lineTo(p.x + p.w - r, yy); ctx.arcTo(p.x + p.w, yy, p.x + p.w, yy - r, r); } };
           ctx.beginPath(); ctx.rect(p.x - lw, top ? yy - lw : yy - r, p.w + 2 * lw, r + lw);       // black out the square corner outside the arc
           sh(); ctx.lineTo(p.x + p.w, top ? yy + r : yy - r); ctx.closePath();
-          ctx.fillStyle = (opts && opts.bg) || '#5b5056'; ctx.fill('evenodd');
-          ctx.beginPath(); sh(); ctx.strokeStyle = (opts && opts.edge) || '#7e6c66'; ctx.lineWidth = lw; ctx.stroke();
+          ctx.fillStyle = (opts && opts.bg) || '#2f2420'; ctx.fill('evenodd');
+          ctx.beginPath(); sh(); ctx.strokeStyle = (opts && opts.edge) || '#604d43'; ctx.lineWidth = lw; ctx.stroke();
           ctx.restore();
         };
         if(sp) cap_(sp, topM, true);

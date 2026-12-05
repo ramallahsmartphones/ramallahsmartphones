@@ -11,13 +11,13 @@
   color-scheme:light;
 }
 html[data-theme="dark"]{
-  --bg:#5b5056; --card:#6b5750; --bar:#614c49; --ink:#f7f2f0; --muted:#d3c8c4; --line:#84736d;
-  --fill:rgba(255,255,255,.13); --seg-on:#897b77; --overlay:rgba(60,48,54,.62);
+  --bg:#2f2420; --card:#3f312b; --bar:#362a25; --ink:#f7f2f0; --muted:#d3c8c4; --line:#604d43;
+  --fill:rgba(255,255,255,.13); --seg-on:#6a564c; --overlay:rgba(24,16,12,.65);
   --ac:#8cbaff; --acbg:rgba(140,186,255,.22);
   --ok:#4fd488; --ok-bg:rgba(79,212,136,.16); --warn:#ffb24d; --warn-bg:rgba(255,178,77,.18);
   --bad:#ff9189; --bad-bg:rgba(255,145,137,.2);
-  --sx-bg:#5b5056; --sx-card:#6b5750; --sx-circle:#897b77; --sx-chip:#d4d4d4; --sx-mut:#d9cfcb; --sx-edge:#7e6c66;
-  --sx-neg:#ff9189; --sx-pos:#6fe0a0; --sx-g1:#614c49; --sx-g2:#6b5750; --sx-g3:#75605a; --sx-ghost:#7a6862;
+  --sx-bg:#2f2420; --sx-card:#3f312b; --sx-circle:#6a564c; --sx-chip:#d4d4d4; --sx-mut:#d9cfcb; --sx-edge:#604d43;
+  --sx-neg:#ff9189; --sx-pos:#6fe0a0; --sx-g1:#362a25; --sx-g2:#3f312b; --sx-g3:#4a3a33; --sx-ghost:#5a483f;
   color-scheme:dark;
 }
 /* داكن: أسود سامسونج الحقيقي (One UI) */
@@ -275,7 +275,7 @@ body.staff [data-fin="accounts"],body.staff [data-fin="inv"],body.staff [data-fi
 .top-icon svg{width:24px;height:24px;}
 
 body:has(.home)::before{content:"";position:fixed;inset:0;z-index:-1;
-  background:radial-gradient(120% 60% at 100% 72%,rgba(135,82,62,.85),transparent 70%),linear-gradient(168deg,#4a4254 0%,#685552 38%,#735a52 62%,#7b7773 100%);}
+  background:radial-gradient(120% 60% at 100% 72%,rgba(120,70,40,.8),transparent 70%),linear-gradient(168deg,#2c211d 0%,#3a2b25 40%,#46342b 70%,#55423a 100%);}
 html[data-theme="dark"] body:has(.home)::before{filter:none;}
 body:has(.home) .topbar{color:#fff;}
 body:has(.home) .brand-text span:not(.badge){color:rgba(255,255,255,.78);}
