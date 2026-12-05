@@ -11,7 +11,7 @@
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-accent', uiGet(UI_ACCENT_KEY, 'blue'));
     const m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', dark ? '#000000' : '#f2f2f2');
+    if(m) m.setAttribute('content', dark ? '#2b2b2b' : '#f2f2f2');
   }
   applyUiTheme();
   try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUiTheme); }catch(e){}
@@ -57,6 +57,7 @@
   let currentTab = "home";
   let search = { customers:"" };
   let statFilter = "all";
+  let custStatus = 'all';
   let sortDesc = true;
   let reportsSubTab = "statistics";
   let saveStatus = 'ok'; // 'ok' | 'error'
@@ -259,7 +260,7 @@
       if(end <= y) end = Math.min(H, y + cap);
       const bottomM = M, bodyTop = topM + headH, bodyBottom = bodyTop + (end - y);
       const part = document.createElement('canvas'); part.width = W; part.height = dark ? pageH : bodyBottom + bottomM;
-      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? '#000000' : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
+      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? ((opts && opts.bg) || '#000000') : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
       if(sec) ctx.drawImage(canvas, 0, Math.round(sec.y), W, headH, 0, topM, W, headH);   // repeat the column headings of a table that continues here
       ctx.drawImage(canvas, 0, y, W, end - y, 0, bodyTop, W, end - y);
       const endSec = end < H ? inBody(end) : null;                             // the page ends inside a table: close its frame
@@ -272,8 +273,8 @@
                            else { ctx.moveTo(p.x, yy - r); ctx.arcTo(p.x, yy, p.x + r, yy, r); ctx.lineTo(p.x + p.w - r, yy); ctx.arcTo(p.x + p.w, yy, p.x + p.w, yy - r, r); } };
           ctx.beginPath(); ctx.rect(p.x - lw, top ? yy - lw : yy - r, p.w + 2 * lw, r + lw);       // black out the square corner outside the arc
           sh(); ctx.lineTo(p.x + p.w, top ? yy + r : yy - r); ctx.closePath();
-          ctx.fillStyle = '#000000'; ctx.fill('evenodd');
-          ctx.beginPath(); sh(); ctx.strokeStyle = '#46403e'; ctx.lineWidth = lw; ctx.stroke();
+          ctx.fillStyle = (opts && opts.bg) || '#000000'; ctx.fill('evenodd');
+          ctx.beginPath(); sh(); ctx.strokeStyle = (opts && opts.edge) || '#46403e'; ctx.lineWidth = lw; ctx.stroke();
           ctx.restore();
         };
         if(sp) cap_(sp, topM, true);
@@ -746,14 +747,15 @@
         const rowCuts = Array.prototype.map.call(element.querySelectorAll('.su-row'), r=>(r.getBoundingClientRect().bottom - top) * sc)
           .filter(c=>{ const p = pans.find(q=>c > q.y && c < q.y + q.h); return p && (p.y + p.h - c) > 26 * sc && (c - p.y) > 26 * sc; });   // never leave a sliver of a panel alone on a page
         cuts = rowCuts.concat(pans.map(p=>p.y + p.h));
-        pdfOpts = { dark:true, sc, panels:pans, prefer:[] };
+        const lightUi = document.documentElement.getAttribute('data-theme') === 'light';
+        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : '#000000', edge: lightUi ? '#dcdcdc' : '#46403e' };
       }
       if(isStmt){
         const er = element.getBoundingClientRect();
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? '#000000' : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : '#000000') : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
     }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
@@ -950,6 +952,7 @@
     if(filterObj.customer) out = out.filter(p=>(p.customerName||'').toLowerCase().includes(filterObj.customer.trim().toLowerCase()));
     if(filterObj.year) out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && String(d.getFullYear())===filterObj.year; });
     if(filterObj.month) out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && String(d.getMonth()+1)===filterObj.month; });
+    if(filterObj.period){ const n = new Date(); out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && d.getFullYear()===n.getFullYear() && (filterObj.period==='year' || d.getMonth()===n.getMonth()); }); }
     return out;
   }
   function txYearsFromDates(rows, dateField){
@@ -1097,42 +1100,43 @@
   }
 
   // ---------- customers info page ----------
+    // ---------- صفحات القوائم بنمط سامسونج: تبويب بنقاط اختيار + قائمة بأيقونات ملوّنة ----------
+  const LT_COLORS = ['#3b82f6','#a855f7','#22c55e','#f59e0b','#ef4444','#06b6d4'];
+  function ltTabs(attr, cur, items){
+    return '<div class="lt-seg">' + items.map(it=>'<button type="button" class="lt-sg' + (cur===it[0]?' on':'') + '" ' + attr + '="' + it[0] + '">' + icon(it[1]) + '<span>' + it[2] + '</span><i class="lt-rd"></i></button>').join('') + '</div>';
+  }
+  const ltActs = (editAttr, delAttr, id) => colVisible('actions') ? '<div class="lt-act"><button class="icon-btn" ' + editAttr + '="' + id + '" title="تعديل">✎</button><button class="icon-btn" ' + delAttr + '="' + id + '" title="حذف">✕</button></div>' : '';
+  const PERIOD_TABS = [['all','list','الكل'],['month','calendar','هذا الشهر'],['year','history','هذه السنة']];
+
   function renderCustomersInfo(){
+    const accs = computeAccounts(), accBy = {}; accs.forEach(c=>{ accBy[c.name] = c; });
     let list = state.customers.slice();
     const q = search.customers.trim().toLowerCase();
     if(q) list = list.filter(c => c.name.toLowerCase().includes(q) || (c.code||'').toLowerCase().includes(q));
+    if(custStatus === 'pending') list = list.filter(c=>accBy[c.name] && accBy[c.name].hasPending);
+    else if(custStatus === 'paid') list = list.filter(c=>accBy[c.name] && accBy[c.name].paidOff);
     list.sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+    const shown = pgSlice('customers', list);
     return `
-      <div class="card">
-        <div class="card-head">
-          <h2>معلومات العملاء</h2>
-          <div class="row">
-            <input type="text" id="searchCustomers" list="customerNamesList" placeholder="بحث باسم العميل" value="${esc(search.customers)}" style="min-width:230px">
-          </div>
-        </div>
-        ${list.length===0 ? emptyState('لا يوجد عملاء بعد', 'أضف أول عميل، أو أضف عملية بيع/قبض وسيُنشأ العميل تلقائياً.') : `
-        <div class="table-wrap">
-        <table>
-          <colgroup>
-            <col style="width:111px">
-            ${colVisible('phone')?'<col style="width:99px">':''}
-            <col style="width:150px">
-            ${colVisible('notes')?'<col style="width:110px">':''}
-            ${colVisible('actions')?'<col style="width:64px">':''}
-          </colgroup>
-          <thead><tr><th>الاسم</th>${colVisible('phone')?'<th>رقم الهاتف</th>':''}<th>العنوان</th>${colVisible('notes')?'<th>ملاحظات</th>':''}${colVisible('actions')?'<th></th>':''}</tr></thead>
-          <tbody>
-            ${pgSlice('customers', list).map(c=>`
-              <tr>
-                <td class="name-cell">${esc(c.name)}<div class="muted" style="font-size:11px;font-weight:600">${esc(c.code||'')}</div></td>
-                ${colVisible('phone')?`<td class="muted">${esc(c.phone)||'—'}</td>`:''}
-                <td class="muted" dir="auto" style="white-space:normal">${esc(c.address)||'—'}</td>
-                ${colVisible('notes')?`<td class="muted" dir="auto" style="white-space:normal">${esc(c.notes)||'—'}</td>`:''}
-                ${colVisible('actions')?`<td><button class="icon-btn" data-editcust="${c.id}" title="تعديل">✎</button>
-                    <button class="icon-btn" data-delcust="${c.id}" title="حذف">✕</button></td>`:''}
-              </tr>`).join('')}
-          </tbody>
-        </table></div>`}
+      <div class="lt-page">
+        <div class="lt-tools"><input type="text" id="searchCustomers" class="lt-search" list="customerNamesList" placeholder="بحث باسم العميل" value="${esc(search.customers)}"></div>
+        ${ltTabs('data-custstatus', custStatus, [['all','users','الكل'],['pending','repeat','عليهم دفعات'],['paid','check','مسددون']])}
+        <p class="hint tip">${pgInfo.total} عميل</p>
+        ${list.length===0 ? emptyState('لا يوجد عملاء', 'أضف أول عميل، أو أضف عملية بيع/قبض وسيُنشأ العميل تلقائياً.') : `
+        <div class="lt-list">
+          ${shown.map((c,i)=>{ const ac = accBy[c.name]; return `
+            <div class="lt-rw">
+              <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('user')}</span>
+              <div class="lt-f">
+                <div class="lt-nm">${esc(c.name)} <span class="lt-sub">${esc(c.code||'')}</span></div>
+                ${colVisible('phone') && c.phone ? `<div class="lt-bl" dir="ltr" style="text-align:right">${esc(c.phone)}</div>` : ''}
+                ${c.address ? `<div class="lt-sub" dir="auto">${esc(c.address)}</div>` : ''}
+                ${colVisible('notes') && c.notes ? `<div class="lt-sub" dir="auto">${esc(c.notes)}</div>` : ''}
+              </div>
+              <div class="lt-end"><div class="lt-dtb">${ac && ac.lastActivity ? fmtDate(ac.lastActivity) : ''}</div></div>
+              ${colVisible('actions') ? `<div class="lt-act"><button class="icon-btn" data-editcust="${c.id}" title="تعديل">✎</button><button class="icon-btn" data-delcust="${c.id}" title="حذف">✕</button></div>` : ''}
+            </div>`; }).join('')}
+        </div>`}
       </div>
       ${datalistNames('customerNamesList')}
     `;
@@ -1229,60 +1233,42 @@
   }
 
   // ---------- purchases page ----------
-  let purchasesFilter = { customer:'', month:'', year:'' };
+  let purchasesFilter = { customer:'', month:'', year:'', period:'' };
   function renderPurchases(){
     let list = state.purchases.slice();
     list = applyTxFilter(list, purchasesFilter);
     list.sort((a,b)=> sortDesc ? (b.date||"").localeCompare(a.date||"") : (a.date||"").localeCompare(b.date||""));
     const totalPrice = list.reduce((s,p)=>s+(Number(p.price)||0),0);
-    const totalCost = list.reduce((s,p)=>s+(Number(p.cost)||0),0);
-    const totalProfit = list.reduce((s,p)=>s+(Number(p.profit)||0),0);
     list = pgSlice('purchases', list);
     const years = txYearsFromDates(state.purchases);
     const customerNames = allCustomerNames();
     return `
-      <div class="card">
-        <div class="card-head">
+      <div class="lt-page">
+        <div class="lt-tools">
           ${filterBtn(!!(purchasesFilter.customer||purchasesFilter.month||purchasesFilter.year))}
-          <div class="row">
-            <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
-          </div>
+          <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
         </div>
-        ${monthYearFilterRow('pur', purchasesFilter, customerNames, years, true, true)}
+        <div class="lt-filters card">${monthYearFilterRow('pur', purchasesFilter, customerNames, years, true, true)}</div>
+        ${ltTabs('data-ltperiod', purchasesFilter.period || 'all', PERIOD_TABS)}
         <p class="hint tip">${pgInfo.total} عملية</p>
-        ${list.length===0 ? emptyState('لا توجد مشتريات ضمن هذه الفلترة','') : `
-        <div class="table-wrap">
-        <table>
-          <colgroup>
-            <col style="width:104px">
-            ${colVisible('date')?'<col style="width:83px">':''}
-            ${colVisible('product')?'<col style="width:110px">':''}
-            ${colVisible('price')?'<col style="width:48px">':''}
-            ${colVisible('createdAt')?'<col class="hide-mobile" style="width:120px">':''}
-            ${colVisible('actions')?'<col style="width:64px">':''}
-          </colgroup>
-          <thead><tr><th>العميل</th>${colVisible('date')?'<th>تاريخ البيع</th>':''}${colVisible('product')?'<th>المنتج</th>':''}${colVisible('price')?'<th>السعر</th>':''}${colVisible('createdAt')?'<th class="hide-mobile">تاريخ الإنشاء</th>':''}${colVisible('actions')?'<th></th>':''}</tr></thead>
-          <tbody>
-            ${list.map(p=>`
-              <tr>
-                <td class="name-cell">${esc(p.customerName)}</td>
-                ${colVisible('date')?`<td class="muted">${fmtDate(p.date)}</td>`:''}
-                ${colVisible('product')?`<td dir="auto" style="white-space:normal">${esc(p.productName)||'—'}</td>`:''}
-                ${colVisible('price')?`<td class="num">${money(p.price)}</td>`:''}
-                ${colVisible('createdAt')?`<td class="muted hide-mobile" style="font-size:12px">${fmtDateTime(p.createdAt)}</td>`:''}
-                ${colVisible('actions')?`<td><button class="icon-btn" data-editpur="${p.id}" title="تعديل">✎</button>
-                    <button class="icon-btn" data-delpur="${p.id}" title="حذف">✕</button></td>`:''}
-              </tr>`).join('')}
-          </tbody>
-          <tfoot><tr>
-            <td style="font-weight:800">الإجمالي</td>
-            ${colVisible('date')?'<td></td>':''}
-            ${colVisible('product')?'<td></td>':''}
-            ${colVisible('price')?`<td class="num" style="font-weight:800">${money(totalPrice)}</td>`:''}
-            ${colVisible('createdAt')?'<td class="hide-mobile"></td>':''}
-            ${colVisible('actions')?'<td></td>':''}
-          </tr></tfoot>
-        </table></div>`}
+        ${list.length===0 ? emptyState('لا توجد مبيعات ضمن هذه الفلترة','') : `
+        <div class="lt-list">
+          ${list.map((p,i)=>`
+            <div class="lt-rw">
+              <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('cart')}</span>
+              <div class="lt-f">
+                <div class="lt-nm">${esc(p.customerName)}</div>
+                ${colVisible('product') && p.productName ? `<div class="lt-bl" dir="auto">${esc(p.productName)}</div>` : ''}
+              </div>
+              <div class="lt-end">
+                ${colVisible('price') ? `<div class="lt-am">${money(p.price)}</div>` : ''}
+                ${colVisible('date') ? `<div class="lt-dt">${fmtDate(p.date)}</div>` : ''}
+                ${colVisible('createdAt') ? `<div class="lt-dt hide-mobile" style="font-size:11px">${fmtDateTime(p.createdAt)}</div>` : ''}
+              </div>
+              ${ltActs('data-editpur','data-delpur',p.id)}
+            </div>`).join('')}
+        </div>
+        ${colVisible('price') ? `<div class="lt-total"><span>الإجمالي</span><span>${money(totalPrice)}</span></div>` : ''}`}
       </div>
       ${datalistNames('customerNamesList')}
     `;
@@ -1493,7 +1479,7 @@
   }
 
   // ---------- payments page ----------
-  let paymentsFilter = { customer:'', month:'', year:'' };
+  let paymentsFilter = { customer:'', month:'', year:'', period:'' };
   function renderPayments(){
     let list = state.payments.slice();
     list = applyTxFilter(list, paymentsFilter);
@@ -1503,48 +1489,32 @@
     const years = txYearsFromDates(state.payments);
     const customerNames = allCustomerNames();
     return `
-      <div class="card">
-        <div class="card-head">
+      <div class="lt-page">
+        <div class="lt-tools">
           ${filterBtn(!!(paymentsFilter.customer||paymentsFilter.month||paymentsFilter.year))}
-          <div class="row">
-            <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
-          </div>
+          <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
         </div>
-        ${monthYearFilterRow('pay', paymentsFilter, customerNames, years, true, true)}
+        <div class="lt-filters card">${monthYearFilterRow('pay', paymentsFilter, customerNames, years, true, true)}</div>
+        ${ltTabs('data-ltperiod', paymentsFilter.period || 'all', PERIOD_TABS)}
         <p class="hint tip">${pgInfo.total} عملية قبض</p>
         ${list.length===0 ? emptyState('لا توجد عمليات قبض ضمن هذه الفلترة','') : `
-        <div class="table-wrap">
-        <table>
-          <colgroup>
-            <col style="width:104px">
-            ${colVisible('date')?'<col style="width:83px">':''}
-            ${colVisible('amount')?'<col style="width:50px">':''}
-            ${colVisible('createdAt')?'<col class="hide-mobile" style="width:120px">':''}
-            ${colVisible('notes')?'<col style="width:110px">':''}
-            ${colVisible('actions')?'<col style="width:64px">':''}
-          </colgroup>
-          <thead><tr><th>العميل</th>${colVisible('date')?'<th>تاريخ القبض</th>':''}${colVisible('amount')?'<th>المبلغ</th>':''}${colVisible('createdAt')?'<th class="hide-mobile">تاريخ الإنشاء</th>':''}${colVisible('notes')?'<th>الملاحظات</th>':''}${colVisible('actions')?'<th></th>':''}</tr></thead>
-          <tbody>
-            ${list.map(p=>`
-              <tr>
-                <td class="name-cell">${esc(p.customerName)}</td>
-                ${colVisible('date')?`<td class="muted">${fmtDate(p.date)}</td>`:''}
-                ${colVisible('amount')?`<td class="num">${money(p.amount)}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</td>`:''}
-                ${colVisible('createdAt')?`<td class="muted hide-mobile" style="font-size:12px">${fmtDateTime(p.createdAt)}</td>`:''}
-                ${colVisible('notes')?`<td class="muted" dir="auto" style="white-space:normal">${esc(p.notes)||'—'}</td>`:''}
-                ${colVisible('actions')?`<td><button class="icon-btn" data-editpay="${p.id}" title="تعديل">✎</button>
-                    <button class="icon-btn" data-delpay="${p.id}" title="حذف">✕</button></td>`:''}
-              </tr>`).join('')}
-          </tbody>
-          <tfoot><tr>
-            <td style="font-weight:800">الإجمالي</td>
-            ${colVisible('date')?'<td></td>':''}
-            ${colVisible('amount')?`<td class="num" style="font-weight:800">${money(totalAmount)}</td>`:''}
-            ${colVisible('createdAt')?'<td class="hide-mobile"></td>':''}
-            ${colVisible('notes')?'<td></td>':''}
-            ${colVisible('actions')?'<td></td>':''}
-          </tr></tfoot>
-        </table></div>`}
+        <div class="lt-list">
+          ${list.map((p,i)=>`
+            <div class="lt-rw">
+              <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('receive')}</span>
+              <div class="lt-f">
+                <div class="lt-nm">${esc(p.customerName)}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
+                ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="auto">${esc(p.notes)}</div>` : ''}
+              </div>
+              <div class="lt-end">
+                ${colVisible('amount') ? `<div class="lt-am lt-pos">+${money(p.amount)}</div>` : ''}
+                ${colVisible('date') ? `<div class="lt-dt">${fmtDate(p.date)}</div>` : ''}
+                ${colVisible('createdAt') ? `<div class="lt-dt hide-mobile" style="font-size:11px">${fmtDateTime(p.createdAt)}</div>` : ''}
+              </div>
+              ${ltActs('data-editpay','data-delpay',p.id)}
+            </div>`).join('')}
+        </div>
+        ${colVisible('amount') ? `<div class="lt-total"><span>الإجمالي</span><span>${money(totalAmount)}</span></div>` : ''}`}
       </div>
       ${datalistNames('customerNamesList')}
     `;
@@ -2410,7 +2380,7 @@ function openCustomerDetail(name){
   }
   // called at the start of every render: reset the paging when tab / filters / search / sort changed
   function pagingSync(){
-    const sig = JSON.stringify([currentTab, reportsSubTab, search, purchasesFilter, paymentsFilter, incomeFilter, historyFilter, statementsFilter, statFilter, sortDesc]);
+    const sig = JSON.stringify([custStatus, currentTab, reportsSubTab, search, purchasesFilter, paymentsFilter, incomeFilter, historyFilter, statementsFilter, statFilter, sortDesc]);
     if(sig !== pgLastSig){ pgLastSig = sig; Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }
     pgInfo = null;
   }
@@ -2419,7 +2389,7 @@ function openCustomerDetail(name){
     if(!pgInfo || pgInfo.total <= pgInfo.shown) return;
     const host = document.getElementById('tabContent'); if(!host) return;
     const cards = host.querySelectorAll('.customer-card');
-    const anchor = host.querySelector('.table-wrap') || (cards.length ? cards[cards.length-1] : null);
+    const anchor = host.querySelector('.table-wrap') || host.querySelector('.lt-list') || (cards.length ? cards[cards.length-1] : null);
     if(!anchor) return;
     const key = pgInfo.key, shown = pgInfo.shown, total = pgInfo.total;
     const d = document.createElement('div');
@@ -2455,6 +2425,8 @@ function openCustomerDetail(name){
     repeat:'<path d="M4 12a8 8 0 0 1 13.500-5.800L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 20v-4.500h4.500"/>',
     device:'<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>',
     note:'<path d="M5 4h14v16H5z"/><path d="M8.500 9h7M8.500 13h7M8.500 17h4"/>',
+    list:'<path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.01M4 12h.01M4 17.500h.01"/>',
+    check:'<circle cx="12" cy="12" r="9"/><path d="M8 12.500l3 3 5-6"/>',
     user:'<circle cx="12" cy="8" r="3.800"/><path d="M4.500 20.500c0-3.800 3.200-6.200 7.500-6.200s7.500 2.400 7.500 6.200"/>',
     filter:'<path d="M3.500 4.500h17l-6.500 8v6l-4 2v-8z"/>'
   };
@@ -2749,10 +2721,12 @@ function openCustomerDetail(name){
         });
       }
       if(openers){
-        document.querySelectorAll("#tabContent tbody tr").forEach((tr,i)=>tr.addEventListener("dblclick", ()=>{ if(openers[i]) openers[i](); }));
+        document.querySelectorAll("#tabContent tbody tr, #tabContent .lt-rw").forEach((tr,i)=>tr.addEventListener("dblclick", ()=>{ if(openers[i]) openers[i](); }));
       }
     }
     
+    document.querySelectorAll('[data-ltperiod]').forEach(b=>b.addEventListener('click',()=>{ const f = currentTab==='payments' ? paymentsFilter : purchasesFilter; f.period = b.dataset.ltperiod === 'all' ? '' : b.dataset.ltperiod; render(); }));
+    document.querySelectorAll('[data-custstatus]').forEach(b=>b.addEventListener('click',()=>{ custStatus = b.dataset.custstatus; render(); }));
     if(currentTab==="customers"){
       document.getElementById("searchCustomers").addEventListener("input",(e)=>{ search.customers=e.target.value; render(); });
       document.querySelectorAll("[data-editcust]").forEach(b=>b.addEventListener("click",()=>openCustomerModal(b.dataset.editcust)));

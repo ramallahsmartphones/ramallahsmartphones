@@ -11,7 +11,7 @@
   color-scheme:light;
 }
 html[data-theme="dark"]{
-  --bg:#000000; --card:#1b1b1b; --bar:#141414; --ink:#f5f5f5; --muted:#9a9a9a; --line:#2c2c2c;
+  --bg:#2b2b2b; --card:#0b0b0b; --bar:#1a1a1a; --ink:#f5f5f5; --muted:#9a9a9a; --line:#272727;
   --fill:rgba(255,255,255,.09); --seg-on:#3a3a3c; --overlay:rgba(0,0,0,.6);
   --ac:#3e91ff; --acbg:rgba(62,145,255,.2);
   --ok:#4fd488; --ok-bg:rgba(79,212,136,.16); --warn:#ffb24d; --warn-bg:rgba(255,178,77,.18);
@@ -482,3 +482,51 @@ html[data-theme="light"] .inv{--g1:#ffffff;--g2:#f7f7f7;--g3:#efefef;--gring:#e3
 html[data-theme="dark"] .inv .btn-ghost{background:#2a2a2a;color:#f1f1f1;}
 html[data-theme="dark"] .inv .btn-primary{background:#e6e6e6;color:#1a1a1a;}
 html[data-theme="light"] .inv .btn-primary{background:#1a1a1a;color:#fff;}
+
+/* ===== صفحات القوائم (المبيعات / المقبوضات / العملاء) بنمط سامسونج ===== */
+.lt-tools{display:flex;gap:10px;align-items:center;margin-bottom:10px;}
+.lt-search{flex:1;min-width:0;border-radius:999px;background:var(--card);padding:12px 18px;font-size:15px;}
+.lt-filters{display:none;}
+body.show-filters .lt-filters{display:block;}
+.lt-seg{display:flex;background:var(--card);border-radius:28px;padding:12px 6px 14px;margin-bottom:10px;}
+.lt-sg{flex:1;border:0;background:none;color:var(--muted);font-family:var(--font);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0;}
+.lt-sg+.lt-sg{border-inline-start:1px solid var(--line);}
+.lt-sg svg{width:22px;height:22px;}
+.lt-sg.on{color:var(--ac);font-weight:700;}
+.lt-rd{width:22px;height:22px;border-radius:50%;border:2px solid var(--muted);margin-top:4px;display:block;}
+.lt-sg.on .lt-rd{border-color:var(--ac);background:radial-gradient(var(--ac) 0 36%,transparent 40%);}
+.lt-list{background:var(--card);border-radius:30px;padding:4px 16px;margin-bottom:10px;}
+.lt-rw{display:flex;align-items:center;gap:12px;padding:12px 0;}
+.lt-rw+.lt-rw{border-top:1px solid var(--line);}
+.lt-ic{width:30px;flex:none;display:flex;align-items:center;justify-content:center;}
+.lt-ic svg{width:24px;height:24px;}
+.lt-f{flex:1;min-width:0;}
+.lt-nm{font-size:15.5px;font-weight:600;overflow-wrap:anywhere;}
+.lt-bl{color:var(--ac);font-size:13px;overflow-wrap:anywhere;}
+.lt-sub{color:var(--muted);font-size:12.5px;font-weight:500;}
+.lt-end{text-align:left;flex:none;}
+.lt-am{font-weight:700;font-size:15.5px;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.lt-pos{color:var(--ok);}
+.lt-dt{color:var(--muted);font-size:12.5px;}
+.lt-dtb{color:var(--ac);font-size:13px;font-weight:600;}
+.lt-act{display:flex;flex:none;}
+.lt-total{background:var(--card);border-radius:30px;padding:14px 20px;display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px;}
+
+/* الوضع الداكن: تدرّج الفاتورة بالأسود داخل الإطارات */
+html[data-theme="dark"] .inv{--g1:#0a0a0a;--g2:#151515;--g3:#202020;}
+html[data-theme="dark"] .qa-tile{background:#0b0b0b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+
+/* ===== نافذة كشف الحساب في الوضع الفاتح ===== */
+html[data-theme="light"] .modal.stmt-ui{background:#f2f2f2;color:#0d0d0d;}
+html[data-theme="light"] .stmt-ui .su-p{background:#ffffff;border-color:#e6e6e6;}
+html[data-theme="light"] .stmt-ui .su-m{color:#6b6b6b;}
+html[data-theme="light"] .stmt-ui .su-name{color:#0d0d0d;}
+html[data-theme="light"] .stmt-ui .su-cw{background:#e6e2e0;color:#2a2523;}
+html[data-theme="light"] .stmt-ui .su-ci{background:#dcd7d4;color:#3a3330;}
+html[data-theme="light"] .stmt-ui .su-ln{border-top-color:#e6e6e6;}
+html[data-theme="light"] .stmt-ui .su-toggle{color:#6b6b6b;}
+html[data-theme="light"] .stmt-ui .su-btn{background:#1a1a1a;color:#fff;}
+html[data-theme="light"] .stmt-ui .su-ft{color:#6b6b6b;}
+html[data-theme="light"] .stmt-ui .su-ft b{color:#0d0d0d;}
+html[data-theme="light"] .stmt-ui .su-neg-fr,html[data-theme="light"] .stmt-ui .su-neg{color:#e5383b;}
+html[data-theme="light"] .stmt-ui .su-pos-fr,html[data-theme="light"] .stmt-ui .su-pos{color:#1f9d55;}
