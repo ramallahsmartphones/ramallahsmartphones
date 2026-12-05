@@ -593,3 +593,20 @@ input[type=checkbox]:checked{background:var(--ac);}
 input[type=checkbox]:checked::before{inset-inline-start:21px;}
 input[type=checkbox]:focus-visible{outline:2px solid var(--ac);outline-offset:2px;}
 html[data-theme="dark"] input[type=checkbox]:checked{background:var(--ac);}
+
+/* حركات الانتقال بنمط One UI (تُلغى إذا كان الهاتف مضبوطاً على تقليل الحركة) */
+@keyframes oneui-fade{from{opacity:0}to{opacity:1}}
+@keyframes oneui-page{from{opacity:0;transform:translateX(-26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes oneui-pop{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+@keyframes oneui-sheet{from{opacity:.4;transform:translateY(46px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:no-preference){
+  .overlay:not(.page){animation:oneui-fade .2s ease-out;}
+  .overlay:not(.page) .modal{animation:oneui-pop .28s cubic-bezier(.2,.8,.2,1);}
+  .overlay.page{animation:oneui-page .3s cubic-bezier(.2,.8,.2,1);}
+  .top-icon,.customer-card.cc,.home .qs-pill,.tabbtn{transition:transform .14s cubic-bezier(.2,.8,.2,1),background .15s;}
+  .pg-enter{animation:oneui-page .3s cubic-bezier(.2,.8,.2,1);}
+  button.btn:active,.top-icon:active,.customer-card.cc:active,.home .qs-pill:active,.tabbtn:active{transform:scale(.96);}
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:760px){
+  .overlay:not(.page) .modal{animation-name:oneui-sheet;}
+}

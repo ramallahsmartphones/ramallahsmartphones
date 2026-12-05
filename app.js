@@ -2,7 +2,7 @@
   "use strict";
 
   // ---------- المظهر (نمط سامسونج One UI): فاتح / داكن / تلقائي + اللون الأساسي — يُحفظ على كل جهاز ----------
-  const UI_THEME_KEY = 'ui-theme', UI_ACCENT_KEY = 'ui-accent', UI_DARK_KEY = 'ui-dark';
+  const UI_THEME_KEY = 'ui-theme', UI_ACCENT_KEY = 'ui-accent', UI_DARK_KEY = 'ui-dark', UI_HAPTIC_KEY = 'ui-haptic';
   function uiGet(k, d){ try{ return localStorage.getItem(k) || d; }catch(e){ return d; } }
   function applyUiTheme(){
     const pref = uiGet(UI_THEME_KEY, 'auto');
@@ -16,8 +16,18 @@
   }
   applyUiTheme();
   try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUiTheme); }catch(e){}
+  // اهتزاز خفيف عند اللمس مثل سامسونج (يعمل على أندرويد، ويمكن إيقافه من الإعدادات)
+  function hapticOn(){ try{ return localStorage.getItem(UI_HAPTIC_KEY) !== 'off'; }catch(e){ return true; } }
+  document.addEventListener('click', (e) => {
+    try{
+      if(!hapticOn() || !navigator.vibrate) return;
+      const t = e.target.closest && e.target.closest('button,[data-nav],.tabbtn,.qs-tile,.qs-pill,[data-opencustomer],input[type=checkbox],label.su-toggle');
+      if(t) navigator.vibrate(t.matches && t.matches('input[type=checkbox],label.su-toggle') ? 14 : 8);
+    }catch(err){}
+  }, true);
   function uiThemeCard(){
-    const t = uiGet(UI_THEME_KEY, 'auto'), a = uiGet(UI_ACCENT_KEY, 'blue'), dk = uiGet(UI_DARK_KEY, 'black');
+    const t = uiGet(UI_THEME_KEY, 'auto'), a = uiGet(UI_ACCENT_KEY, 'blue'), dk = uiGet(UI_DARK_KEY, 'black'), hp = hapticOn() ? 'on' : 'off';
+    const hb = (k, l) => '<button data-uihaptic="' + k + '" class="' + (hp === k ? 'on' : '') + '">' + l + '</button>';
     const db = (k, l) => '<button data-uidark="' + k + '" class="' + (dk === k ? 'on' : '') + '">' + l + '</button>';
     const tb = (k, l) => '<button data-uitheme="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>';
     const ab = (k, l) => '<button data-uiaccent="' + k + '" class="' + (a === k ? 'on' : '') + '">' + l + '</button>';
@@ -25,17 +35,20 @@
       '<div class="seg">' + tb('auto', 'تلقائي') + tb('light', 'فاتح') + tb('dark', 'داكن') + '</div>' +
       '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">لون الوضع الداكن</h2></div>' +
       '<div class="seg">' + db('black', 'أسود سامسونج') + db('warm', 'بنفسجي دافئ') + '</div>' +
+      '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">الاهتزاز عند اللمس</h2></div>' +
+      '<div class="seg">' + hb('on', 'تشغيل') + hb('off', 'إيقاف') + '</div>' +
       '<p class="hint tip">«تلقائي» يتبع إعداد الهاتف. هذا الاختيار خاص بهذا الجهاز فقط.</p>' +
       '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">اللون الأساسي</h2></div>' +
       '<div class="seg">' + ab('blue', 'أزرق') + ab('orange', 'برتقالي') + '</div></div>';
   }
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-uitheme],[data-uiaccent],[data-uidark]');
+    const t = e.target.closest && e.target.closest('[data-uitheme],[data-uiaccent],[data-uidark],[data-uihaptic]');
     if(!t) return;
     try{
       if(t.dataset.uitheme) localStorage.setItem(UI_THEME_KEY, t.dataset.uitheme);
       if(t.dataset.uiaccent) localStorage.setItem(UI_ACCENT_KEY, t.dataset.uiaccent);
       if(t.dataset.uidark) localStorage.setItem(UI_DARK_KEY, t.dataset.uidark);
+      if(t.dataset.uihaptic) localStorage.setItem(UI_HAPTIC_KEY, t.dataset.uihaptic);
     }catch(err){}
     applyUiTheme(); render();
   });
@@ -2537,11 +2550,19 @@ function openCustomerDetail(name){
     else if(it.tab === 'reports') reportsSubTab = it.sub;
     Object.keys(pgLimits).forEach(x=>delete pgLimits[x]);
     render();
+    playEnter();
     window.scrollTo(0, 0);
+  }
+  // حركة دخول الصفحة (مرة واحدة عند الانتقال فقط، وليس عند كل إعادة رسم)
+  function playEnter(){
+    const el = document.getElementById('tabContent'); if(!el) return;
+    el.classList.remove('pg-enter'); void el.offsetWidth; el.classList.add('pg-enter');
+    setTimeout(()=>el.classList.remove('pg-enter'), 360);
   }
   function goHome(){
     currentTab = 'home';
     render();
+    playEnter();
     window.scrollTo(0, 0);
     if(inPageEntry()) history.back();
   }
