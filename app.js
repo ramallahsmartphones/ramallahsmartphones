@@ -1119,8 +1119,8 @@
     const shown = pgSlice('customers', list);
     return `
       <div class="lt-page">
-        <div class="lt-tools"><input type="text" id="searchCustomers" class="lt-search" list="customerNamesList" placeholder="بحث باسم العميل" value="${esc(search.customers)}"></div>
-        ${ltTabs('data-custstatus', custStatus, [['all','users','الكل'],['pending','repeat','عليهم دفعات'],['paid','check','مسددون']])}
+        <div class="lt-tools"><input type="text" id="searchCustomers" class="lt-search" list="customerNamesList" placeholder="بحث باسم العميل" value="${esc(search.customers)}">
+          <select id="custStatusSel" class="lt-sel" aria-label="حالة العميل">${[['all','الكل'],['pending','عليهم دفعات'],['paid','مسددون']].map(o=>`<option value="${o[0]}" ${custStatus===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
         <p class="hint tip">${pgInfo.total} عميل</p>
         ${list.length===0 ? emptyState('لا يوجد عملاء', 'أضف أول عميل، أو أضف عملية بيع/قبض وسيُنشأ العميل تلقائياً.') : `
         <div class="lt-list">
@@ -1128,12 +1128,10 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('user')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(c.name)} <span class="lt-sub">${esc(c.code||'')}</span></div>
-                ${colVisible('phone') && c.phone ? `<div class="lt-bl" dir="ltr" style="text-align:right">${esc(c.phone)}</div>` : ''}
-                ${c.address ? `<div class="lt-sub" dir="auto">${esc(c.address)}</div>` : ''}
-                ${colVisible('notes') && c.notes ? `<div class="lt-sub" dir="auto">${esc(c.notes)}</div>` : ''}
+                <div class="lt-ln"><span class="lt-nm">${esc(c.name)}</span>${c.code ? `<span class="lt-c-code">${esc(c.code)}</span>` : ''}</div>
+                ${(colVisible('phone') && c.phone) || c.address ? `<div class="lt-ln">${colVisible('phone') && c.phone ? `<span class="lt-c-ph" dir="ltr">${esc(c.phone)}</span>` : ''}${c.address ? `<span class="lt-c-ad" dir="auto">${esc(c.address)}</span>` : ''}</div>` : ''}
+                ${colVisible('notes') && c.notes ? `<div class="lt-ln"><span class="lt-c-nt" dir="auto">${esc(c.notes)}</span></div>` : ''}
               </div>
-              <div class="lt-end"><div class="lt-dtb">${ac && ac.lastActivity ? fmtDate(ac.lastActivity) : ''}</div></div>
               ${colVisible('actions') ? `<div class="lt-act"><button class="icon-btn" data-editcust="${c.id}" title="تعديل">✎</button><button class="icon-btn" data-delcust="${c.id}" title="حذف">✕</button></div>` : ''}
             </div>`; }).join('')}
         </div>`}
@@ -1249,7 +1247,6 @@
           <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
         </div>
         <div class="lt-filters card">${monthYearFilterRow('pur', purchasesFilter, customerNames, years, true, true)}</div>
-        ${ltTabs('data-ltperiod', purchasesFilter.period || 'all', PERIOD_TABS)}
         <p class="hint tip">${pgInfo.total} عملية</p>
         ${list.length===0 ? emptyState('لا توجد مبيعات ضمن هذه الفلترة','') : `
         <div class="lt-list">
@@ -1495,7 +1492,6 @@
           <button class="btn btn-ghost btn-sort-sm" id="sortBtn">${sortDesc?'الأحدث أولاً ▾':'الأقدم أولاً ▴'}</button>
         </div>
         <div class="lt-filters card">${monthYearFilterRow('pay', paymentsFilter, customerNames, years, true, true)}</div>
-        ${ltTabs('data-ltperiod', paymentsFilter.period || 'all', PERIOD_TABS)}
         <p class="hint tip">${pgInfo.total} عملية قبض</p>
         ${list.length===0 ? emptyState('لا توجد عمليات قبض ضمن هذه الفلترة','') : `
         <div class="lt-list">
@@ -2726,7 +2722,7 @@ function openCustomerDetail(name){
     }
     
     document.querySelectorAll('[data-ltperiod]').forEach(b=>b.addEventListener('click',()=>{ const f = currentTab==='payments' ? paymentsFilter : purchasesFilter; f.period = b.dataset.ltperiod === 'all' ? '' : b.dataset.ltperiod; render(); }));
-    document.querySelectorAll('[data-custstatus]').forEach(b=>b.addEventListener('click',()=>{ custStatus = b.dataset.custstatus; render(); }));
+    const cst = document.getElementById('custStatusSel'); if(cst) cst.addEventListener('change',()=>{ custStatus = cst.value; render(); });
     if(currentTab==="customers"){
       document.getElementById("searchCustomers").addEventListener("input",(e)=>{ search.customers=e.target.value; render(); });
       document.querySelectorAll("[data-editcust]").forEach(b=>b.addEventListener("click",()=>openCustomerModal(b.dataset.editcust)));
