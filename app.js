@@ -11,7 +11,7 @@
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-accent', uiGet(UI_ACCENT_KEY, 'blue'));
     const m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', dark ? '#2b2b2b' : '#f2f2f2');
+    if(m) m.setAttribute('content', dark ? '#5b5056' : '#f2f2f2');
   }
   applyUiTheme();
   try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUiTheme); }catch(e){}
@@ -260,7 +260,7 @@
       if(end <= y) end = Math.min(H, y + cap);
       const bottomM = M, bodyTop = topM + headH, bodyBottom = bodyTop + (end - y);
       const part = document.createElement('canvas'); part.width = W; part.height = dark ? pageH : bodyBottom + bottomM;
-      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? ((opts && opts.bg) || '#000000') : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
+      const ctx = part.getContext('2d'); ctx.fillStyle = dark ? ((opts && opts.bg) || '#5b5056') : '#fffdf8'; ctx.fillRect(0, 0, W, part.height);
       if(sec) ctx.drawImage(canvas, 0, Math.round(sec.y), W, headH, 0, topM, W, headH);   // repeat the column headings of a table that continues here
       ctx.drawImage(canvas, 0, y, W, end - y, 0, bodyTop, W, end - y);
       const endSec = end < H ? inBody(end) : null;                             // the page ends inside a table: close its frame
@@ -273,8 +273,8 @@
                            else { ctx.moveTo(p.x, yy - r); ctx.arcTo(p.x, yy, p.x + r, yy, r); ctx.lineTo(p.x + p.w - r, yy); ctx.arcTo(p.x + p.w, yy, p.x + p.w, yy - r, r); } };
           ctx.beginPath(); ctx.rect(p.x - lw, top ? yy - lw : yy - r, p.w + 2 * lw, r + lw);       // black out the square corner outside the arc
           sh(); ctx.lineTo(p.x + p.w, top ? yy + r : yy - r); ctx.closePath();
-          ctx.fillStyle = (opts && opts.bg) || '#000000'; ctx.fill('evenodd');
-          ctx.beginPath(); sh(); ctx.strokeStyle = (opts && opts.edge) || '#46403e'; ctx.lineWidth = lw; ctx.stroke();
+          ctx.fillStyle = (opts && opts.bg) || '#5b5056'; ctx.fill('evenodd');
+          ctx.beginPath(); sh(); ctx.strokeStyle = (opts && opts.edge) || '#7e6c66'; ctx.lineWidth = lw; ctx.stroke();
           ctx.restore();
         };
         if(sp) cap_(sp, topM, true);
@@ -748,14 +748,14 @@
           .filter(c=>{ const p = pans.find(q=>c > q.y && c < q.y + q.h); return p && (p.y + p.h - c) > 26 * sc && (c - p.y) > 26 * sc; });   // never leave a sliver of a panel alone on a page
         cuts = rowCuts.concat(pans.map(p=>p.y + p.h));
         const lightUi = document.documentElement.getAttribute('data-theme') === 'light';
-        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : '#000000', edge: lightUi ? '#dcdcdc' : '#46403e' };
+        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : '#5b5056', edge: lightUi ? '#dcdcdc' : '#7e6c66' };
       }
       if(isStmt){
         const er = element.getBoundingClientRect();
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : '#000000') : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : '#5b5056') : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
     }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
