@@ -16,7 +16,19 @@ html[data-theme="dark"]{
   --ac:#8cbaff; --acbg:rgba(140,186,255,.22);
   --ok:#4fd488; --ok-bg:rgba(79,212,136,.16); --warn:#ffb24d; --warn-bg:rgba(255,178,77,.18);
   --bad:#ff9189; --bad-bg:rgba(255,145,137,.2);
+  --sx-bg:#5b5056; --sx-card:#6b5750; --sx-circle:#897b77; --sx-chip:#d4d4d4; --sx-mut:#d9cfcb; --sx-edge:#7e6c66;
+  --sx-neg:#ff9189; --sx-pos:#6fe0a0; --sx-g1:#614c49; --sx-g2:#6b5750; --sx-g3:#75605a; --sx-ghost:#7a6862;
   color-scheme:dark;
+}
+/* داكن: أسود سامسونج الحقيقي (One UI) */
+html[data-theme="dark"][data-dark="black"]{
+  --bg:#000000; --card:#1c1c1e; --bar:#101010; --ink:#f5f5f5; --muted:#9a9a9a; --line:#2c2c2e;
+  --fill:rgba(255,255,255,.09); --seg-on:#3a3a3c; --overlay:rgba(0,0,0,.65);
+  --ac:#3e91ff; --acbg:rgba(62,145,255,.2);
+  --ok:#4fd488; --ok-bg:rgba(79,212,136,.16); --warn:#ffb24d; --warn-bg:rgba(255,178,77,.18);
+  --bad:#ff6b6b; --bad-bg:rgba(255,107,107,.16);
+  --sx-bg:#000000; --sx-card:#1c1c1e; --sx-circle:#48484a; --sx-chip:#e3e3e3; --sx-mut:#b5b5b5; --sx-edge:#3a3a3c;
+  --sx-neg:#ff6b6b; --sx-pos:#4fd488; --sx-g1:#121212; --sx-g2:#1c1c1e; --sx-g3:#262628; --sx-ghost:#2c2c2e; --sx-pill:rgba(255,255,255,.08);
 }
 html[data-accent="orange"]{--ac:#ff8a3d;--acbg:rgba(255,138,61,.18);}
 
@@ -373,8 +385,8 @@ body.show-filters .filters-row{display:flex;}
 .badge-strong{font-size:13px;font-weight:700;padding:4px 14px;box-shadow:inset 0 0 0 1.5px currentColor;}
 
 /* ===== بطاقة كشف الحساب بنمط لوحة One UI ===== */
-html[data-theme="dark"] .customer-card.cc{--cc-bg:#6b5750;--cc-ink:#f3eeec;--cc-mut:#c9c2bf;--cc-ring:rgba(255,255,255,.07);--cc-av:#d4d4d4;--cc-avi:#2a2523;--cc-ic:#897b77;--cc-ici:#efe9e6;--cc-line:rgba(255,255,255,.09);
-  --st-ok:#4fd488;--st-ok-bg:rgba(79,212,136,.14);--st-warn:#ffb24d;--st-warn-bg:rgba(255,178,77,.14);--st-bad:#ff8a8a;--st-bad-bg:rgba(255,107,107,.14);}
+html[data-theme="dark"] .customer-card.cc{--cc-bg:var(--sx-card);--cc-ink:#f3eeec;--cc-mut:#c9c2bf;--cc-ring:rgba(255,255,255,.07);--cc-av:var(--sx-chip);--cc-avi:#2a2523;--cc-ic:var(--sx-circle);--cc-ici:#efe9e6;--cc-line:rgba(255,255,255,.09);
+  --st-ok:var(--sx-pos);--st-ok-bg:rgba(79,212,136,.14);--st-warn:#ffb24d;--st-warn-bg:rgba(255,178,77,.14);--st-bad:var(--sx-neg);--st-bad-bg:rgba(255,107,107,.14);}
 html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc-mut:#6b6b6b;--cc-ring:#ececec;--cc-av:#e6e2e0;--cc-avi:#2a2523;--cc-ic:#dcd7d4;--cc-ici:#3a3330;--cc-line:#ececec;
   --st-ok:#0f6b37;--st-ok-bg:rgba(31,157,85,.13);--st-warn:#8a5200;--st-warn-bg:rgba(255,170,0,.18);--st-bad:#b3231f;--st-bad-bg:rgba(229,56,59,.11);}
 .customer-card.cc{background:var(--cc-bg);color:var(--cc-ink);border-radius:34px;box-shadow:inset 0 0 0 1px var(--cc-ring);padding:16px 18px 12px;margin-bottom:12px;}
@@ -401,32 +413,32 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 
 /* ===== نافذة كشف حساب العميل بنمط One UI الداكن ===== */
 .overlay:has(.stmt-ui){align-items:center;padding:10px;}
-.modal.stmt-ui{background:#5b5056;color:#f3eeec;border-radius:30px;padding:10px;max-width:720px;--line:rgba(255,255,255,.09);}
+.modal.stmt-ui{background:var(--sx-bg);color:#f3eeec;border-radius:30px;padding:10px;max-width:720px;--line:rgba(255,255,255,.09);}
 .modal.stmt-ui::before{display:none!important;}
-.stmt-ui .su-p{background:#6b5750;border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);padding:12px 14px;margin-bottom:8px;}
+.stmt-ui .su-p{background:var(--sx-card);border-radius:28px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);padding:12px 14px;margin-bottom:8px;}
 .stmt-ui .su-r{display:flex;align-items:center;gap:10px;}
 .stmt-ui .su-f1{flex:1;min-width:0;}
-.stmt-ui .su-m{color:#d9cfcb;}
+.stmt-ui .su-m{color:var(--sx-mut);}
 .stmt-ui .su-s{font-size:12px;}
-.stmt-ui .su-cw{width:50px;height:50px;flex:none;border-radius:50%;background:#d4d4d4;color:#2a2523;display:flex;align-items:center;justify-content:center;}
+.stmt-ui .su-cw{width:50px;height:50px;flex:none;border-radius:50%;background:var(--sx-chip);color:#2a2523;display:flex;align-items:center;justify-content:center;}
 .stmt-ui .su-cw svg{width:25px;height:25px;}
-.stmt-ui .su-ci{width:40px;height:40px;flex:none;border-radius:50%;background:#897b77;color:#efe9e6;display:flex;align-items:center;justify-content:center;}
+.stmt-ui .su-ci{width:40px;height:40px;flex:none;border-radius:50%;background:var(--sx-circle);color:#efe9e6;display:flex;align-items:center;justify-content:center;}
 .stmt-ui .su-ci svg{width:20px;height:20px;}
 .stmt-ui .su-name{margin:0;flex:1;font-size:16px;font-weight:700;color:#f3eeec;}
 .stmt-ui .su-duebox{padding:14px 16px;}
 .stmt-ui .su-duel{flex:1;text-align:center;font-size:21px;font-weight:700;line-height:1.35;}
 .stmt-ui .su-due{flex:none;border:1.5px solid currentColor;border-radius:20px;padding:6px 22px;font-size:30px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
-.stmt-ui .su-neg-fr{color:#ff9189;}.stmt-ui .su-pos-fr{color:#6fe0a0;}
+.stmt-ui .su-neg-fr{color:var(--sx-neg);}.stmt-ui .su-pos-fr{color:var(--sx-pos);}
 .stmt-ui .su-row{padding:6px 0;font-size:14.5px;}
 .stmt-ui .su-big{font-size:16.5px;}
 .stmt-ui .su-amt{font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;}
-.stmt-ui .su-pos{color:#6fe0a0;font-weight:700;white-space:nowrap;}
-.stmt-ui .su-neg{color:#ff9189;font-weight:700;white-space:nowrap;}
+.stmt-ui .su-pos{color:var(--sx-pos);font-weight:700;white-space:nowrap;}
+.stmt-ui .su-neg{color:var(--sx-neg);font-weight:700;white-space:nowrap;}
 .stmt-ui .su-ln{border-top:1px solid rgba(255,255,255,.09);margin:4px 0;}
 .stmt-ui .su-actions{display:flex;flex-direction:column;gap:8px;margin:2px 0 8px;}
-.stmt-ui .su-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#d9cfcb;margin:0;cursor:pointer;padding:0 6px;}
-.stmt-ui .su-toggle input{accent-color:#d4d4d4;}
-.stmt-ui .su-btn{border:0;background:#d4d4d4;color:#2a2523;border-radius:999px;padding:12px;font-size:15.5px;font-weight:700;cursor:pointer;width:100%;font-family:var(--font);}
+.stmt-ui .su-toggle{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--sx-mut);margin:0;cursor:pointer;padding:0 6px;}
+.stmt-ui .su-toggle input{accent-color:var(--sx-chip);}
+.stmt-ui .su-btn{border:0;background:var(--sx-chip);color:#2a2523;border-radius:999px;padding:12px;font-size:15.5px;font-weight:700;cursor:pointer;width:100%;font-family:var(--font);}
 .stmt-ui .su-ft{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#c9c2bf;padding:0 6px 2px;white-space:nowrap;overflow:hidden;}
 .stmt-ui .su-ft b{color:#f3eeec;}
 .stmt-ui .su-wa{background:#25D366;color:#fff;border-radius:50%;width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;font-size:10px;}
@@ -452,7 +464,7 @@ body.show-tips .tips-btn,body.show-tips .overlay.page .tips-btn{background:var(-
 .overlay.page .modal.qa-modal{background:transparent;padding:0;max-width:560px!important;}
 .qa-grid{gap:12px;margin-top:6px;}
 .qa-tile{border-radius:32px;padding:22px 8px 18px;gap:10px;font-size:15px;}
-html[data-theme="dark"] .qa-tile{background:#6b5750;color:#f3eeec;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+html[data-theme="dark"] .qa-tile{background:var(--sx-card);color:#f3eeec;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
 html[data-theme="light"] .qa-tile{background:#fff;color:#0d0d0d;box-shadow:inset 0 0 0 1px #ececec;}
 .qa-ic{width:54px;height:54px;}
 .qa-ic svg{width:26px;height:26px;}
@@ -462,7 +474,7 @@ html[data-theme="light"] .qa-tile{background:#fff;color:#0d0d0d;box-shadow:inset
 .modal.stmt-ui{box-shadow:none;}
 
 /* ===== فاتورة المبيعات بنمط سامسونج: ثلاث مجموعات بتدرّج رمادي بسيط ===== */
-html[data-theme="dark"] .inv{--g1:#614c49;--g2:#6b5750;--g3:#75605a;--gring:transparent;--ghi:rgba(255,255,255,.09);--tile:rgba(255,255,255,.06);--ic:rgba(255,255,255,.14);--gmut:#bdbdbd;}
+html[data-theme="dark"] .inv{--g1:var(--sx-g1);--g2:var(--sx-g2);--g3:var(--sx-g3);--gring:transparent;--ghi:rgba(255,255,255,.09);--tile:rgba(255,255,255,.06);--ic:rgba(255,255,255,.14);--gmut:#bdbdbd;}
 html[data-theme="light"] .inv{--g1:#ffffff;--g2:#f7f7f7;--g3:#efefef;--gring:#e3e3e3;--ghi:rgba(0,0,0,.06);--tile:rgba(0,0,0,.05);--ic:rgba(0,0,0,.08);--gmut:#6b6b6b;}
 .overlay.page .modal.inv{background:transparent;padding:0;max-width:560px!important;}
 .inv .inv-g{border-radius:28px;padding:8px 14px;margin-bottom:8px;border:1px solid var(--gring);}
@@ -479,7 +491,7 @@ html[data-theme="light"] .inv{--g1:#ffffff;--g2:#f7f7f7;--g3:#efefef;--gring:#e3
 .inv .inv-tile input:disabled{color:var(--ink);opacity:1;}
 .inv .modal-actions{width:auto;gap:10px;margin-top:6px;}
 .inv .modal-actions .btn{flex:1;border-radius:999px;padding:12px;font-weight:600;}
-html[data-theme="dark"] .inv .btn-ghost{background:#7a6862;color:#f1f1f1;}
+html[data-theme="dark"] .inv .btn-ghost{background:var(--sx-ghost);color:#f1f1f1;}
 html[data-theme="dark"] .inv .btn-primary{background:#e6e6e6;color:#1a1a1a;}
 html[data-theme="light"] .inv .btn-primary{background:#1a1a1a;color:#fff;}
 
@@ -513,8 +525,8 @@ body.show-filters .lt-filters{display:block;}
 .lt-total{background:var(--card);border-radius:30px;padding:14px 20px;display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px;}
 
 /* الوضع الداكن: تدرّج الفاتورة بالأسود داخل الإطارات */
-html[data-theme="dark"] .inv{--g1:#614c49;--g2:#6b5750;--g3:#75605a;}
-html[data-theme="dark"] .qa-tile{background:#6b5750;box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
+html[data-theme="dark"] .inv{--g1:var(--sx-g1);--g2:var(--sx-g2);--g3:var(--sx-g3);}
+html[data-theme="dark"] .qa-tile{background:var(--sx-card);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);}
 
 /* ===== نافذة كشف الحساب في الوضع الفاتح ===== */
 html[data-theme="light"] .modal.stmt-ui{background:#f2f2f2;color:#0d0d0d;}
@@ -548,3 +560,9 @@ body.show-filters .lt-filters .filters-row{display:grid;}
 .lt-filters .filters-row .field > label{font-size:12.5px;white-space:nowrap;}
 .lt-filters .filters-row .field select,.lt-filters .filters-row .field input{padding:9px 8px;font-size:13px;}
 .lt-filters .filters-row .field:nth-child(4){grid-column:1 / -1;border:0;padding:10px 0 0;}
+
+/* الشاشة الرئيسية في الأسود: خلفية سوداء وبطاقات رمادية داكنة */
+html[data-theme="dark"][data-dark="black"] body:has(.home)::before{background:#000;}
+html[data-theme="dark"][data-dark="black"] .home .qs-pill{background:#1c1c1e;box-shadow:none;}
+html[data-theme="dark"][data-dark="black"] body:has(.home) .tabs{background:rgba(16,16,16,.9);}
+html[data-theme="dark"][data-dark="black"] .qs-panel{background:#1c1c1e;box-shadow:none;}

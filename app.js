@@ -2,7 +2,7 @@
   "use strict";
 
   // ---------- المظهر (نمط سامسونج One UI): فاتح / داكن / تلقائي + اللون الأساسي — يُحفظ على كل جهاز ----------
-  const UI_THEME_KEY = 'ui-theme', UI_ACCENT_KEY = 'ui-accent';
+  const UI_THEME_KEY = 'ui-theme', UI_ACCENT_KEY = 'ui-accent', UI_DARK_KEY = 'ui-dark';
   function uiGet(k, d){ try{ return localStorage.getItem(k) || d; }catch(e){ return d; } }
   function applyUiTheme(){
     const pref = uiGet(UI_THEME_KEY, 'auto');
@@ -10,27 +10,32 @@
     const root = document.documentElement;
     root.setAttribute('data-theme', dark ? 'dark' : 'light');
     root.setAttribute('data-accent', uiGet(UI_ACCENT_KEY, 'blue'));
+    root.setAttribute('data-dark', uiGet(UI_DARK_KEY, 'black'));
     const m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', dark ? '#5b5056' : '#f2f2f2');
+    if(m) m.setAttribute('content', dark ? (uiGet(UI_DARK_KEY, 'black') === 'black' ? '#000000' : '#5b5056') : '#f2f2f2');
   }
   applyUiTheme();
   try{ window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyUiTheme); }catch(e){}
   function uiThemeCard(){
-    const t = uiGet(UI_THEME_KEY, 'auto'), a = uiGet(UI_ACCENT_KEY, 'blue');
+    const t = uiGet(UI_THEME_KEY, 'auto'), a = uiGet(UI_ACCENT_KEY, 'blue'), dk = uiGet(UI_DARK_KEY, 'black');
+    const db = (k, l) => '<button data-uidark="' + k + '" class="' + (dk === k ? 'on' : '') + '">' + l + '</button>';
     const tb = (k, l) => '<button data-uitheme="' + k + '" class="' + (t === k ? 'on' : '') + '">' + l + '</button>';
     const ab = (k, l) => '<button data-uiaccent="' + k + '" class="' + (a === k ? 'on' : '') + '">' + l + '</button>';
     return '<div class="card"><div class="card-head"><h2>المظهر</h2></div>' +
       '<div class="seg">' + tb('auto', 'تلقائي') + tb('light', 'فاتح') + tb('dark', 'داكن') + '</div>' +
+      '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">لون الوضع الداكن</h2></div>' +
+      '<div class="seg">' + db('black', 'أسود سامسونج') + db('warm', 'بنفسجي دافئ') + '</div>' +
       '<p class="hint tip">«تلقائي» يتبع إعداد الهاتف. هذا الاختيار خاص بهذا الجهاز فقط.</p>' +
       '<div class="card-head" style="margin-top:14px"><h2 style="font-size:15px">اللون الأساسي</h2></div>' +
       '<div class="seg">' + ab('blue', 'أزرق') + ab('orange', 'برتقالي') + '</div></div>';
   }
   document.addEventListener('click', (e) => {
-    const t = e.target.closest && e.target.closest('[data-uitheme],[data-uiaccent]');
+    const t = e.target.closest && e.target.closest('[data-uitheme],[data-uiaccent],[data-uidark]');
     if(!t) return;
     try{
       if(t.dataset.uitheme) localStorage.setItem(UI_THEME_KEY, t.dataset.uitheme);
       if(t.dataset.uiaccent) localStorage.setItem(UI_ACCENT_KEY, t.dataset.uiaccent);
+      if(t.dataset.uidark) localStorage.setItem(UI_DARK_KEY, t.dataset.uidark);
     }catch(err){}
     applyUiTheme(); render();
   });
@@ -748,14 +753,15 @@
           .filter(c=>{ const p = pans.find(q=>c > q.y && c < q.y + q.h); return p && (p.y + p.h - c) > 26 * sc && (c - p.y) > 26 * sc; });   // never leave a sliver of a panel alone on a page
         cuts = rowCuts.concat(pans.map(p=>p.y + p.h));
         const lightUi = document.documentElement.getAttribute('data-theme') === 'light';
-        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : '#5b5056', edge: lightUi ? '#dcdcdc' : '#7e6c66' };
+        const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+        pdfOpts = { dark:true, sc, panels:pans, prefer:[], bg: lightUi ? '#f2f2f2' : (cssv('--sx-bg') || '#000000'), edge: lightUi ? '#dcdcdc' : (cssv('--sx-edge') || '#3a3a3c') };
       }
       if(isStmt){
         const er = element.getBoundingClientRect();
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : '#5b5056') : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
     }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
