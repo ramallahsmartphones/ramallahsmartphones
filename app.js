@@ -794,6 +794,10 @@
   }
   function uid(p){ return (p||'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,9); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+  const OLD_SFX = /\s*-\s*ما قبل 2023\s*$/;
+  const dispName = n => String(n==null?'':n).replace(OLD_SFX,'');
+  const isOldName = n => OLD_SFX.test(String(n==null?'':n));
+  const noteWithOld = (name, notes) => [isOldName(name) ? 'ما قبل 2023' : '', notes || ''].filter(Boolean).join(' · ');
   function fmtDate(d){ if(!d) return "—"; const dt=new Date(d); if(isNaN(dt)) return "—";
     return dt.toLocaleDateString('en-GB', {year:'numeric', month:'2-digit', day:'2-digit'}); }
   function fmtDateTime(d){ if(!d) return "—"; const dt=new Date(d); if(isNaN(dt)) return "—";
@@ -1147,9 +1151,9 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('user')}</span>
               <div class="lt-f">
-                <div class="lt-ln"><span class="lt-nm">${esc(c.name)}</span>${c.code ? `<span class="lt-c-code">${esc(c.code)}</span>` : ''}</div>
+                <div class="lt-ln"><span class="lt-nm">${esc(dispName(c.name))}</span>${c.code ? `<span class="lt-c-code">${esc(c.code)}</span>` : ''}</div>
                 ${(colVisible('phone') && c.phone) || c.address ? `<div class="lt-ln">${colVisible('phone') && c.phone ? `<span class="lt-c-ph" dir="ltr">${esc(c.phone)}</span>` : ''}${c.address ? `<span class="lt-c-ad" dir="auto">${esc(c.address)}</span>` : ''}</div>` : ''}
-                ${colVisible('notes') && c.notes ? `<div class="lt-ln"><span class="lt-c-nt" dir="auto">${esc(c.notes)}</span></div>` : ''}
+                ${colVisible('notes') && noteWithOld(c.name, c.notes) ? `<div class="lt-ln"><span class="lt-c-nt" dir="auto">${esc(noteWithOld(c.name, c.notes))}</span></div>` : ''}
               </div>
               ${colVisible('actions') ? `<div class="lt-act"><button class="icon-btn" data-editcust="${c.id}" title="تعديل">✎</button><button class="icon-btn" data-delcust="${c.id}" title="حذف">✕</button></div>` : ''}
             </div>`; }).join('')}
@@ -1762,17 +1766,14 @@
 
   let statementsFilter = { customer:'', month:'', year:'', top:'', min:'' };
   let lastStatementsList = [];
+  const lastPayDays = c => { const d = daysSince(c.lastPayment || c.lastPurchase); return isFinite(d) ? d : null; };
+  const PAY_BUCKETS = [['d25','>25',d=>d<=25],['d35','26-35',d=>d>=26&&d<=35],['d45','36-45',d=>d>=36&&d<=45],['d65','46-65',d=>d>=46&&d<=65],['d99','66-99',d=>d>=66&&d<=99],['d100','<100',d=>d>=100]];
   function renderStatements(accounts){
     let list = accounts.slice();
-    const counts = {
-      all: accounts.length,
-      pending: accounts.filter(c=>c.hasPending).length,
-      paid: accounts.filter(c=>c.paidOff).length,
-      overdue: accounts.filter(c=>c.overdue).length,
-    };
-    if(statFilter==='pending') list = list.filter(c=>c.hasPending);
-    else if(statFilter==='paid') list = list.filter(c=>c.paidOff);
-    else if(statFilter==='overdue') list = list.filter(c=>c.overdue);
+    if(statFilter !== 'all'){
+      const b = PAY_BUCKETS.find(x=>x[0]===statFilter);
+      if(b) list = list.filter(c=>{ const d = lastPayDays(c); return c.hasPending && d !== null && b[2](d); });
+    }
     if(statementsFilter.customer) list = list.filter(c=>c.name.toLowerCase().includes(statementsFilter.customer.trim().toLowerCase()));
     if(statementsFilter.month || statementsFilter.year){
       list = list.filter(c=>{
@@ -1791,12 +1792,7 @@
     else if(Number(statementsFilter.min) > 0) list = list.sort((a,b)=>b.balance-a.balance);
     const allYears = txYearsFromDates(state.purchases.concat(state.payments));
     const customerNames = allCustomerNames();
-    const statusOptions = [
-      {key:'all', label:'الكل', count:counts.all},
-      {key:'pending', label:'عليهم دفعات', count:counts.pending},
-      {key:'paid', label:'مسددون بالكامل', count:counts.paid},
-      {key:'overdue', label:'متأخرون', count:counts.overdue},
-    ];
+    const statusOptions = [{key:'all', label:'الكل (' + accounts.length + ')'}].concat(PAY_BUCKETS.map(b=>({key:b[0], label:b[1]})));
     const hasFilter = !!(statementsFilter.customer || statementsFilter.month || statementsFilter.year || statementsFilter.top || statementsFilter.min || statFilter!=='all');
     lastStatementsList = list;
     return `
@@ -1809,9 +1805,9 @@
         </div>
         <div class="filters-row" style="margin-bottom:16px">
           <div class="field">
-            <label>الحالة</label>
+            <label>الأيام منذ آخر دفعة</label>
             <select id="statStatusFilter">
-              ${statusOptions.map(o=>`<option value="${o.key}" ${statFilter===o.key?'selected':''}>${esc(o.label)} (${o.count})</option>`).join('')}
+              ${statusOptions.map(o=>`<option value="${o.key}" ${statFilter===o.key?'selected':''}>${esc(o.label)}</option>`).join('')}
             </select>
           </div>
           <div class="field">
@@ -1845,11 +1841,11 @@
     `;
   }
   function customerCard(c){
-    // حالة العميل تظهر داخل الدائرة، وبدون حالة تبقى الأيقونة
-    let st = '', stText = icon('users');
-    if(c.overdue){ st = 'st-bad'; stText = '<span>متأخر</span>'; }
-    else if(c.paidOff){ st = 'st-ok'; stText = '<span>مسدد<br>بالكامل</span>'; }
-    else if(c.hasPending){ st = 'st-warn'; stText = '<span>عليه<br>دفعات</span>'; }
+    // الدائرة: عدد الأيام منذ آخر دفعة (رقم فقط)، ولونها يدل على حالة العميل
+    let st = '';
+    if(c.overdue) st = 'st-bad'; else if(c.paidOff) st = 'st-ok'; else if(c.hasPending) st = 'st-warn';
+    const dd = lastPayDays(c), stText = '<b class="cc-days">' + (dd === null ? '—' : dd) + '</b>';
+    const cnote = noteWithOld(c.name, c.notes);
     const lim = creditLimitOf(c.name);
     const overLimit = lim > 0 && c.balance > lim ? '<div class="cc-sub"><span class="badge badge-bad badge-strong">تجاوز الحد</span></div>' : '';
     const due = Math.max(0, c.balance), amtCls = due > 0.009 ? 'debit' : 'credit';
@@ -1857,7 +1853,8 @@
       <div class="customer-card cc" data-opencustomer="${esc(c.name)}" style="cursor:pointer">
         <div class="cc-top">
           <div class="cc-id">
-            <div class="customer-name">${esc(c.name)}</div>
+            <div class="customer-name">${esc(dispName(c.name))}</div>
+            ${cnote ? `<div class="cc-note" dir="auto">${esc(cnote)}</div>` : ''}
             ${overLimit}
           </div>
           <div class="cc-amt-box ${amtCls}">
@@ -1962,7 +1959,7 @@ function openCustomerDetail(name){
         <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName ? '<div class="su-m su-s">' + esc(s.productName) + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
-          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><h3 class="su-name">${esc(name)}</h3></div>
+          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}</div></div>
           <div class="su-p su-r su-duebox">
             <div class="su-duel">المبلغ المتبقي</div>
             <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
