@@ -6,6 +6,7 @@ const n=v=>Number(v)||0, today=()=>new Date().toISOString().slice(0,10);
 const sum=(arr,f)=>arr.reduce((t,x)=>t+n(f(x)),0);
 const isCash=p=>!p.kind||p.kind==='payment';
 let sub='accounts';
+let supShowPaid=false,supFilter='';   // كشف الموردين: الافتراضي غير المسددة فقط
 
 function addMonths(d,k){const x=new Date(d);if(isNaN(x))return d;x.setMonth(x.getMonth()+k);return x.toISOString().slice(0,10);}
 function dueCount(pl,cnt){let c=0;const m=cnt!=null?cnt:n(pl.count);for(let k=0;k<m;k++){if(addMonths(pl.firstDue,k)<=today())c++;}return c;}
@@ -144,6 +145,45 @@ function vRep(){const s=S(),ag=aging(),tot=[0,1,2,3].map(i=>sum(ag,r=>r.bk[i]));
   ${ks.length?`<div class="table-wrap"><table><thead><tr><th>الشهر</th><th>داخل (مقبوضات)</th><th>خارج (موردون)</th><th>الصافي</th></tr></thead><tbody>
   ${ks.map(k=>`<tr><td class="name-cell">${k}</td><td class="num credit">${M(mo[k].i)}</td><td class="num debit">${M(mo[k].o)}</td><td class="num">${M(mo[k].i-mo[k].o)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>لا توجد بيانات</b></div>'}</div>`;}
 
+
+// ---------- كشف حساب الموردين: كل فاتورة شراء بتكلفتها وما دُفع منها وما تبقّى (الدفعات تُوزَّع على الأقدم أولاً) ----------
+function supLines(){const s=S(),res=[],by={};
+  s.supplierTx.forEach(t=>{(by[t.supplier]=by[t.supplier]||{p:[],paid:0});if(t.type==='purchase')by[t.supplier].p.push(t);else if(t.type==='payment')by[t.supplier].paid+=n(t.amount);});
+  Object.keys(by).forEach(nm=>{if(!nm)return;let pool=by[nm].paid;
+    by[nm].p.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||String(x.id).localeCompare(String(y.id))).forEach(t=>{
+      const cost=n(t.amount),paid=Math.min(cost,pool);pool-=paid;res.push({supplier:nm,product:t.notes||'',cost,paid,rem:cost-paid,date:t.date});});
+    if(pool>0.009)res.push({supplier:nm,product:'دفعات زائدة (رصيد لك)',cost:0,paid:pool,rem:-pool,date:''});});
+  return res.sort((x,y)=>x.supplier.localeCompare(y.supplier,'ar')||(y.date||'').localeCompare(x.date||''));}
+const swLbl=(id,on,txt)=>`<label class="sw-lbl"><input type="checkbox" id="${id}" ${on?'checked':''}> ${txt}</label>`;
+
+function vSupSt(){const q=supFilter.trim().toLowerCase();
+  let rows=supLines().filter(r=>!q||r.supplier.toLowerCase().includes(q)||String(r.product).toLowerCase().includes(q));
+  if(!supShowPaid)rows=rows.filter(r=>r.rem>0.009);
+  const cost=sum(rows,r=>r.cost),paid=sum(rows,r=>r.paid),rem=sum(rows,r=>r.rem),ic=A().icon('truck');
+  return `<div class="lt-page"><div class="card"><div class="card-head"><h2>كشف حساب الموردين</h2><div class="row">${swLbl('supShowPaid',supShowPaid,'المسددة')}</div></div>
+  <div class="lt-tools" style="margin:10px 0 0"><input type="text" id="supSearch" class="lt-search" placeholder="بحث باسم المورّد أو المنتج" value="${E(supFilter)}"></div>
+  <div class="cstats"><div class="cstat"><b>${M(cost)}</b><small>التكلفة</small></div><div class="cstat"><b class="credit">${M(paid)}</b><small>المبلغ المدفوع</small></div><div class="cstat"><b class="debit">${M(rem)}</b><small>المبلغ المتبقي</small></div></div></div>
+  <p class="hint tip">${rows.length} عملية ${supShowPaid?'(مع المسددة)':'غير مسددة'}</p>
+  ${rows.length?`<div class="lt-list">${A().pgSlice('supst',rows).map((r,i)=>`<div class="lt-rw"><span class="lt-ic" style="color:${['#3b82f6','#a855f7','#22c55e','#f59e0b','#ef4444','#06b6d4'][i%6]}">${ic}</span>
+    <div class="lt-f"><div class="lt-ln"><span class="lt-nm">${E(r.supplier)}</span>${r.product?`<span class="lt-c-code" dir="auto">${E(r.product)}</span>`:''}</div>
+    <div class="lt-ln"><span class="lt-c-nt">التكلفة: ${M(r.cost)}</span><span class="lt-c-ad">المدفوع: ${M(r.paid)}</span></div>
+    <div class="lt-ln"><span class="lt-c-rem">المتبقي: ${M(r.rem)}</span></div></div>
+    <div class="lt-end"><div class="lt-dt">${r.date?D(r.date):''}</div></div></div>`).join('')}</div>`
+  :'<div class="empty"><b>لا توجد حسابات موردين غير مسددة</b>فعّل «المسددة» لعرض كل العمليات.</div>'}</div>`;}
+
+// ---------- قائمة الموردين: الاسم والهاتف والعنوان والملاحظات ----------
+const supRec=nm=>(S().suppliers||[]).find(x=>x.name===nm);
+const supHasTx=nm=>S().supplierTx.some(t=>t.supplier===nm)||S().inventory.some(i=>i.supplier===nm)||S().purchases.some(p=>p.supplier===nm);
+function vSups(){const names=supNames(),ic=A().icon('truck');
+  return `<div class="lt-page"><div class="card"><div class="card-head"><h2>قائمة الموردين</h2><button class="btn btn-primary btn-sm" data-act="addSupplier">+ مورد</button></div></div>
+  <p class="hint tip">${names.length} مورّد</p>
+  ${names.length?`<div class="lt-list">${A().pgSlice('sups',names).map((nm,i)=>{const r=supRec(nm)||{};return `<div class="lt-rw"><span class="lt-ic" style="color:${['#3b82f6','#a855f7','#22c55e','#f59e0b','#ef4444','#06b6d4'][i%6]}">${ic}</span>
+    <div class="lt-f"><div class="lt-ln"><span class="lt-nm">${E(nm)}</span></div>
+    ${r.phone||r.address?`<div class="lt-ln">${r.phone?`<span class="lt-c-ph" dir="ltr">${E(r.phone)}</span>`:''}${r.address?`<span class="lt-c-ad" dir="auto">${E(r.address)}</span>`:''}</div>`:''}
+    ${r.notes?`<div class="lt-ln"><span class="lt-c-nt" dir="auto">${E(r.notes)}</span></div>`:''}</div>
+    <div class="lt-act"><button class="icon-btn" data-act="editSupplier" data-name="${E(nm)}" title="تعديل">✎</button>${supHasTx(nm)?'':`<button class="icon-btn" data-act="delSupplier" data-name="${E(nm)}" title="حذف">✕</button>`}</div></div>`;}).join('')}</div>`
+  :'<div class="empty"><b>لا يوجد موردون</b>اضغط «+ مورد» لإضافة أول مورّد.</div>'}</div>`;}
+
 // ---------- actions ----------
 const acctOpts=()=>[['','—']].concat(S().accounts.map(a=>[a.id,a.name]));
 function act(a,d){const s=S(),U=A().uid;
@@ -159,9 +199,17 @@ function act(a,d){const s=S(),U=A().uid;
         // if the "current balance" box was changed, derive the opening balance from it; otherwise use the opening box
         ac.opening=(v.current!==''&&n(v.current)!==cur0)?n(v.current)-moves:n(v.opening);
         done();});}
-  else if(a==='addSupplier') form('مورّد جديد',[{id:'name',label:'اسم المورّد',wide:1},{id:'phone',label:'الهاتف'},{id:'notes',label:'ملاحظات'}],
+  else if(a==='addSupplier') form('مورّد جديد',[{id:'name',label:'اسم المورّد',wide:1},{id:'phone',label:'الهاتف'},{id:'address',label:'العنوان'},{id:'notes',label:'ملاحظات',wide:1}],
     v=>{if(need(v.name,'أدخل اسم المورّد'))return false;if(supNames().indexOf(v.name)>=0){A().toast('هذا المورّد موجود مسبقاً');return false;}
-      s.suppliers.push({id:U('sup'),name:v.name,phone:v.phone,notes:v.notes});done();});
+      s.suppliers.push({id:U('sup'),name:v.name,phone:v.phone,address:v.address,notes:v.notes});done();});
+  else if(a==='editSupplier'){const old=d.name,r=supRec(old)||{};
+    form('تعديل المورّد',[{id:'name',label:'اسم المورّد',wide:1,value:old},{id:'phone',label:'الهاتف',value:r.phone||''},{id:'address',label:'العنوان',value:r.address||''},{id:'notes',label:'ملاحظات',wide:1,value:r.notes||''}],
+      v=>{if(need(v.name,'أدخل اسم المورّد'))return false;if(v.name!==old&&supNames().indexOf(v.name)>=0){A().toast('هذا المورّد موجود مسبقاً');return false;}
+        let rec=supRec(old);if(!rec){rec={id:U('sup')};s.suppliers.push(rec);}
+        rec.name=v.name;rec.phone=v.phone;rec.address=v.address;rec.notes=v.notes;
+        if(v.name!==old){s.supplierTx.forEach(t=>{if(t.supplier===old)t.supplier=v.name;});s.inventory.forEach(i=>{if(i.supplier===old)i.supplier=v.name;});s.purchases.forEach(p=>{if(p.supplier===old)p.supplier=v.name;});}
+        done();});}
+  else if(a==='delSupplier'){if(supHasTx(d.name)){A().toast('لا يمكن حذف مورّد عليه عمليات');return;}if(!confirm('حذف المورّد؟'))return;s.suppliers=s.suppliers.filter(x=>x.name!==d.name);done();}
   else if(a==='addPurchase'){const sp=supNames();if(need(sp.length,'أضف مورّداً أولاً من «+ إضافة مورد»'))return;
     form('فاتورة مشتريات',[{id:'supplier',label:'المورّد',options:sp.map(x=>[x,x])},{id:'name',label:'المنتج',wide:1},{id:'cost',label:'المبلغ',type:'number'},{id:'date',label:'التاريخ',type:'date',value:today()},
       {id:'pay',label:'الدفع',options:[['debt','ذمة على المورّد'],['paid','مدفوع من حساب']]},{id:'accountId',label:'المدفوع من حساب',options:acctOpts()},{id:'stock',label:'المخزون',options:[['yes','أضفه للمخزون'],['no','بدون مخزون']],wide:1}],
@@ -209,10 +257,12 @@ function link(itemId,pid){if(!pid)return;const s=S(),it=s.inventory.find(x=>x.id
   const b=Object.assign({},p);it.purchaseId=pid;it.status='sold';p.cost=n(it.cost);p.profit=n(p.price)-n(it.cost);if(it.supplier)p.supplier=it.supplier;p.autoPurchase=false;p.updatedAt=new Date().toISOString();
   A().logHistory('sale','update',b,Object.assign({},p));done();}
 
-function render(){return ({accounts:vAcc,inv:vInv,plans:vPlans,chq:vChq,rep:vRep}[sub]||vAcc)();}
+function render(){return ({accounts:vAcc,inv:vInv,plans:vPlans,chq:vChq,rep:vRep,supst:vSupSt,sups:vSups}[sub]||vAcc)();}
 function bind(){const root=document.getElementById('tabContent');
   root.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data-sub]');if(!t)return;
     if(t.dataset.sub){sub=t.dataset.sub;A().pgReset();A().render();return;}act(t.dataset.act,t.dataset);});
-  root.addEventListener('change',e=>{if(e.target.dataset.link)link(e.target.dataset.link,e.target.value);});}
+  root.addEventListener('change',e=>{if(e.target.dataset.link)link(e.target.dataset.link,e.target.value);
+    if(e.target.id==='supShowPaid'){supShowPaid=e.target.checked;A().pgReset();A().render();}});
+  root.addEventListener('input',e=>{if(e.target.id==='supSearch'){supFilter=e.target.value;A().pgReset();A().render();}});}
 window.Ext={addSupPayment:()=>act('supPay',{}),addSupplier:()=>act('addSupplier',{}),addPurchase:()=>act('addPurchase',{}),render,bind,getSub:()=>sub,setSub:k=>{sub=k;A().pgReset();}};
 })();

@@ -75,6 +75,7 @@
   let currentTab = "home";
   let search = { customers:"" };
   let statFilter = "all";
+  let statShowPaid = false;   // الافتراضي: الحسابات غير المسددة فقط (عليهم دفعات)
   let custStatus = 'all';
   let sortDesc = true;
   let reportsSubTab = "statistics";
@@ -1770,6 +1771,7 @@
   const PAY_BUCKETS = [['d25','>25',d=>d<=25],['d35','26-35',d=>d>=26&&d<=35],['d45','36-45',d=>d>=36&&d<=45],['d65','46-65',d=>d>=46&&d<=65],['d99','66-99',d=>d>=66&&d<=99],['d100','<100',d=>d>=100]];
   function renderStatements(accounts){
     let list = accounts.slice();
+    if(!statShowPaid) list = list.filter(c=>c.hasPending);
     if(statFilter !== 'all'){
       const b = PAY_BUCKETS.find(x=>x[0]===statFilter);
       if(b) list = list.filter(c=>{ const d = lastPayDays(c); return c.hasPending && d !== null && b[2](d); });
@@ -1800,6 +1802,7 @@
         <div class="card-head">
           ${filterBtn(!!(statementsFilter.customer||statementsFilter.month||statementsFilter.year||statementsFilter.top||statementsFilter.min||statFilter!=='all'))}
           <div class="row">
+            <label class="sw-lbl" title="إظهار الحسابات المسددة"><input type="checkbox" id="statShowPaid" ${statShowPaid?'checked':''}> المسددة</label>
             <button class="icon-btn" id="shareStatementsBtn" title="مشاركة">🔗 مشاركة</button>
           </div>
         </div>
@@ -2392,7 +2395,7 @@ function openCustomerDetail(name){
   }
   // called at the start of every render: reset the paging when tab / filters / search / sort changed
   function pagingSync(){
-    const sig = JSON.stringify([custStatus, currentTab, reportsSubTab, search, purchasesFilter, paymentsFilter, incomeFilter, historyFilter, statementsFilter, statFilter, sortDesc]);
+    const sig = JSON.stringify([custStatus, currentTab, reportsSubTab, search, purchasesFilter, paymentsFilter, incomeFilter, historyFilter, statementsFilter, statFilter, statShowPaid, sortDesc]);
     if(sig !== pgLastSig){ pgLastSig = sig; Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }
     pgInfo = null;
   }
@@ -2454,6 +2457,8 @@ function openCustomerDetail(name){
     addSale:      { label:'فاتورة مبيعات', icon:'cart', staff:true, run:()=>openPurchaseModal(null) },
     addReceipt:   { label:'سند قبض', icon:'receive', staff:true, run:()=>openPaymentModal(null) },
     inv:          { label:'المخزون والموردون', icon:'box', tab:'finance', sub:'inv' },
+    supst:        { label:'كشف الموردين', icon:'statement', tab:'finance', sub:'supst' },
+    sups:         { label:'قائمة الموردين', icon:'truck', tab:'finance', sub:'sups' },
     addPurchase:  { label:'فاتورة مشتريات', icon:'bag', run:()=>window.Ext.addPurchase() },
     addSupPay:    { label:'سند صرف', icon:'send', run:()=>window.Ext.addSupPayment() },
     addSupplier:  { label:'إضافة مورد', icon:'truck', run:()=>window.Ext.addSupplier() },
@@ -2471,7 +2476,7 @@ function openCustomerDetail(name){
   const NAV_PILLS = ['addReceipt','statements','addSale','addPurchase'];
   const NAV_GROUPS = [
     { title:'العملاء والمبيعات',   items:['customers','purchases','payments','statements','plans','addCustomer'] },
-    { title:'المشتريات والموردون', items:['inv','addPurchase','addSupPay','addSupplier'] },
+    { title:'المشتريات والموردون', items:['inv','supst','sups','addPurchase','addSupPay','addSupplier'] },
     { title:'الصناديق والشيكات',   items:['accounts','chq'] },
     { title:'التقارير',            items:['rep','statistics','incomeList','modifications'] },
     { title:'النظام',              items:['settings','backup','trash'] },
@@ -2787,6 +2792,8 @@ function openCustomerDetail(name){
       if(reportsSubTab==="statements"){
         const statStatus = document.getElementById("statStatusFilter");
         if(statStatus) statStatus.addEventListener("change",(e)=>{ statFilter = e.target.value; render(); });
+        const statPaid = document.getElementById("statShowPaid");
+        if(statPaid) statPaid.addEventListener("change",(e)=>{ statShowPaid = e.target.checked; render(); });
         const statCust = document.getElementById("statCustomerFilter");
         if(statCust) statCust.addEventListener("input",(e)=>{ statementsFilter.customer = e.target.value; render(); });
         const statMonth = document.getElementById("statMonthFilter");
@@ -2935,7 +2942,7 @@ function openCustomerDetail(name){
     }
   }
 
-  window.AppAPI = { pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
+  window.AppAPI = { icon, pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
 
   if('serviceWorker' in navigator){
     window.addEventListener('load', ()=>{
