@@ -146,30 +146,28 @@ function vRep(){const s=S(),ag=aging(),tot=[0,1,2,3].map(i=>sum(ag,r=>r.bk[i]));
   ${ks.map(k=>`<tr><td class="name-cell">${k}</td><td class="num credit">${M(mo[k].i)}</td><td class="num debit">${M(mo[k].o)}</td><td class="num">${M(mo[k].i-mo[k].o)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty"><b>لا توجد بيانات</b></div>'}</div>`;}
 
 
-// ---------- كشف حساب الموردين: كل فاتورة شراء بتكلفتها وما دُفع منها وما تبقّى (الدفعات تُوزَّع على الأقدم أولاً) ----------
-function supLines(){const s=S(),res=[],by={};
-  s.supplierTx.forEach(t=>{(by[t.supplier]=by[t.supplier]||{p:[],paid:0});if(t.type==='purchase')by[t.supplier].p.push(t);else if(t.type==='payment')by[t.supplier].paid+=n(t.amount);});
-  Object.keys(by).forEach(nm=>{if(!nm)return;let pool=by[nm].paid;
-    by[nm].p.slice().sort((x,y)=>(x.date||'').localeCompare(y.date||'')||String(x.id).localeCompare(String(y.id))).forEach(t=>{
-      const cost=n(t.amount),paid=Math.min(cost,pool);pool-=paid;res.push({supplier:nm,product:t.notes||'',cost,paid,rem:cost-paid,date:t.date});});
-    if(pool>0.009)res.push({supplier:nm,product:'دفعات زائدة (رصيد لك)',cost:0,paid:pool,rem:-pool,date:''});});
-  return res.sort((x,y)=>x.supplier.localeCompare(y.supplier,'ar')||(y.date||'').localeCompare(x.date||''));}
+// ---------- كشف حساب الموردين: بطاقة لكل مورّد، وعند الضغط عليها يُفتح كشف حركاته بنفس نموذج كشف العميل ----------
+function supStats(nm){const t=S().supplierTx.filter(x=>x.supplier===nm),b=t.filter(x=>x.type==='purchase'),p=t.filter(x=>x.type==='payment');
+  const last=a=>a.reduce((m,x)=>(x.date||'')>m?(x.date||''):m,'');
+  const cost=sum(b,x=>x.amount),paid=sum(p,x=>x.amount);return {name:nm,cost,paid,rem:cost-paid,lastBuy:last(b),lastPay:last(p),count:t.length};}
 const swLbl=(id,on,txt)=>`<label class="sw-lbl"><input type="checkbox" id="${id}" ${on?'checked':''}> ${txt}</label>`;
 
+function supCard(r){const ic=A().icon,st=r.rem>0.009?['st-warn','<span>عليك<br>دفعات</span>']:(r.cost>0?['st-ok','<span>مسدد<br>بالكامل</span>']:['',ic('truck')]);
+  const due=Math.max(0,r.rem);
+  return `<div class="customer-card cc" data-opensup="${E(r.name)}" style="cursor:pointer"><div class="cc-top"><div class="cc-id"><div class="customer-name">${E(r.name)}<span class="sup-tag">مورد</span></div></div>
+    <div class="cc-amt-box ${due>0.009?'debit':'credit'}"><small>المبلغ المتبقي</small><div class="cc-amt">${M(due)}</div></div></div>
+    <div class="cc-rows"><span class="cc-av ${st[0]}">${st[1]}</span><div class="cc-list">
+    <div class="cc-row"><span class="cc-ic">${ic('cart')}</span><span class="cc-l">أحدث عملية شراء</span><b>${r.lastBuy?D(r.lastBuy):'—'}</b></div>
+    <div class="cc-row"><span class="cc-ic">${ic('receive')}</span><span class="cc-l">أحدث عملية دفع</span><b>${r.lastPay?D(r.lastPay):'—'}</b></div></div></div></div>`;}
+
 function vSupSt(){const q=supFilter.trim().toLowerCase();
-  let rows=supLines().filter(r=>!q||r.supplier.toLowerCase().includes(q)||String(r.product).toLowerCase().includes(q));
+  let rows=supNames().map(supStats).filter(r=>r.count>0&&(!q||r.name.toLowerCase().includes(q)));
   if(!supShowPaid)rows=rows.filter(r=>r.rem>0.009);
-  const cost=sum(rows,r=>r.cost),paid=sum(rows,r=>r.paid),rem=sum(rows,r=>r.rem),ic=A().icon('truck');
-  return `<div class="lt-page"><div class="card"><div class="card-head"><h2>كشف حساب الموردين</h2><div class="row">${swLbl('supShowPaid',supShowPaid,'المسددة')}</div></div>
-  <div class="lt-tools" style="margin:10px 0 0"><input type="text" id="supSearch" class="lt-search" placeholder="بحث باسم المورّد أو المنتج" value="${E(supFilter)}"></div>
-  <div class="cstats"><div class="cstat"><b>${M(cost)}</b><small>التكلفة</small></div><div class="cstat"><b class="credit">${M(paid)}</b><small>المبلغ المدفوع</small></div><div class="cstat"><b class="debit">${M(rem)}</b><small>المبلغ المتبقي</small></div></div></div>
-  <p class="hint tip">${rows.length} عملية ${supShowPaid?'(مع المسددة)':'غير مسددة'}</p>
-  ${rows.length?`<div class="lt-list">${A().pgSlice('supst',rows).map((r,i)=>`<div class="lt-rw"><span class="lt-ic" style="color:${['#3b82f6','#a855f7','#22c55e','#f59e0b','#ef4444','#06b6d4'][i%6]}">${ic}</span>
-    <div class="lt-f"><div class="lt-ln"><span class="lt-nm">${E(r.supplier)}</span>${r.product?`<span class="lt-c-code" dir="auto">${E(r.product)}</span>`:''}</div>
-    <div class="lt-ln"><span class="lt-c-nt">التكلفة: ${M(r.cost)}</span><span class="lt-c-ad">المدفوع: ${M(r.paid)}</span></div>
-    <div class="lt-ln"><span class="lt-c-rem">المتبقي: ${M(r.rem)}</span></div></div>
-    <div class="lt-end"><div class="lt-dt">${r.date?D(r.date):''}</div></div></div>`).join('')}</div>`
-  :'<div class="empty"><b>لا توجد حسابات موردين غير مسددة</b>فعّل «المسددة» لعرض كل العمليات.</div>'}</div>`;}
+  rows.sort((x,y)=>y.rem-x.rem||x.name.localeCompare(y.name,'ar'));
+  return `<div class="card"><div class="card-head"><h2>كشف حساب الموردين</h2><div class="row">${swLbl('supShowPaid',supShowPaid,'المسددة')}</div></div>
+  <div class="lt-tools" style="margin:10px 0 0"><input type="text" id="supSearch" class="lt-search" placeholder="بحث باسم المورّد" value="${E(supFilter)}"></div>
+  <p class="hint tip">${rows.length} مورّد ${supShowPaid?'(مع المسددين)':'عليهم دفعات'} — اضغط على أي مورّد لعرض كل حركاته.</p>
+  ${rows.length?A().pgSlice('supst',rows).map(supCard).join(''):'<div class="empty"><b>لا توجد حسابات موردين غير مسددة</b>فعّل «المسددة» لعرض كل الموردين.</div>'}</div>`;}
 
 // ---------- قائمة الموردين: الاسم والهاتف والعنوان والملاحظات ----------
 const supRec=nm=>(S().suppliers||[]).find(x=>x.name===nm);
@@ -259,7 +257,8 @@ function link(itemId,pid){if(!pid)return;const s=S(),it=s.inventory.find(x=>x.id
 
 function render(){return ({accounts:vAcc,inv:vInv,plans:vPlans,chq:vChq,rep:vRep,supst:vSupSt,sups:vSups}[sub]||vAcc)();}
 function bind(){const root=document.getElementById('tabContent');
-  root.addEventListener('click',e=>{const t=e.target.closest('[data-act],[data-sub]');if(!t)return;
+  root.addEventListener('click',e=>{const oc=e.target.closest('[data-opensup]');if(oc){A().openSupplierDetail(oc.dataset.opensup);return;}
+    const t=e.target.closest('[data-act],[data-sub]');if(!t)return;
     if(t.dataset.sub){sub=t.dataset.sub;A().pgReset();A().render();return;}act(t.dataset.act,t.dataset);});
   root.addEventListener('change',e=>{if(e.target.dataset.link)link(e.target.dataset.link,e.target.value);
     if(e.target.id==='supShowPaid'){supShowPaid=e.target.checked;A().pgReset();A().render();}});

@@ -1992,6 +1992,45 @@ function openCustomerDetail(name){
     wrap.addEventListener("click",(e)=>{ if(e.target===wrap) document.body.removeChild(wrap); });
   }
 
+  // ---------- كشف حركات المورّد: نفس نموذج ونمط كشف حساب العميل (وبجانب الاسم كلمة «مورد» بلون مختلف) ----------
+  function openSupplierDetail(name){
+    const wrap = document.createElement("div");
+    wrap.className = "overlay";
+    document.body.appendChild(wrap);
+    const tx = (state.supplierTx||[]).filter(t=>t.supplier===name);
+    const byDate = (x,y)=>(y.date||"").localeCompare(x.date||"");
+    const buys = tx.filter(t=>t.type==='purchase').sort(byDate), pays = tx.filter(t=>t.type==='payment').sort(byDate);
+    const totalBuy = buys.reduce((s,t)=>s+(Number(t.amount)||0),0), totalPay = pays.reduce((s,t)=>s+(Number(t.amount)||0),0);
+    const due = totalBuy - totalPay;
+    const payRows = pays.map(t=>`
+      <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>دفع <span class="su-m su-s">${fmtDate(t.date)}</span></div></div><b class="su-pos">+${money(t.amount)}</b></div>`).join('');
+    const buyRows = buys.map(t=>`
+      <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>شراء <span class="su-m su-s">${fmtDate(t.date)}</span></div>${t.notes ? '<div class="su-m su-s">' + esc(t.notes) + '</div>' : ''}</div><b class="su-neg">−${money(t.amount)}</b></div>`).join('');
+    wrap.innerHTML = `
+      <div class="modal stmt-ui" style="max-width:720px">
+        <div class="su-p su-r su-head"><span class="su-cw">${icon('truck')}</span><div class="su-f1"><h3 class="su-name" data-title="${esc(name)}">${esc(name)}<span class="sup-tag">مورد</span></h3></div></div>
+        <div class="su-p su-r su-duebox">
+          <div class="su-duel">المبلغ المتبقي</div>
+          <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
+        </div>
+        <div class="su-p">
+          <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><span class="su-f1 su-m su-big">إجمالي المشتريات</span><b class="su-amt">${money(totalBuy)}</b></div>
+          <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><span class="su-f1 su-m su-big">إجمالي المدفوعات</span><b class="su-amt">${money(totalPay)}</b></div>
+        </div>
+        <div class="su-p">
+          ${payRows}${payRows && buyRows ? '<div class="su-ln"></div>' : ''}${buyRows}
+          ${!payRows && !buyRows ? '<div class="su-m" style="padding:8px 4px">لا توجد عمليات</div>' : ''}
+        </div>
+        <div class="share-hide su-actions">
+          <button class="su-btn" id="closeDetailBtn">إغلاق</button>
+        </div>
+        <div class="su-ft"><b>مكة للهواتف الذكية</b>
+          <span class="su-wa">✆</span><span dir="ltr">00970568992022</span></div>
+      </div>`;
+    wrap.querySelector("#closeDetailBtn").addEventListener("click", ()=>wrap.remove());
+    wrap.addEventListener("click",(e)=>{ if(e.target===wrap) wrap.remove(); });
+  }
+
   // ---------- modifications report ----------
   // field labels per entity, for readable diffs
   const FIELD_LABELS = {
@@ -2586,7 +2625,7 @@ function openCustomerDetail(name){
 
   // ---------- share by double tap inside an ALREADY-open customer window (not on the page, not on cards) ----------
   let _preOpen = false;
-  document.addEventListener('click', ()=>{ _preOpen = !!document.querySelector('.overlay #matchFirstToggle'); }, true);
+  document.addEventListener('click', ()=>{ _preOpen = !!document.querySelector('.overlay .stmt-ui'); }, true);
   let _lastTap = { t:0, x:0, y:0, pre:false };
   document.addEventListener('click', (e)=>{
     const now = Date.now();
@@ -2595,9 +2634,9 @@ function openCustomerDetail(name){
     _lastTap = { t: dbl ? 0 : now, x: e.clientX, y: e.clientY, pre: _preOpen };
     if(!ok) return;
     if(e.target.closest && e.target.closest('input,select,textarea,button,a,label')) return;
-    const detail = document.querySelector('.overlay #matchFirstToggle');
+    const detail = document.querySelector('.overlay .stmt-ui');
     if(!detail) return;
-    const modal = detail.closest('.modal'), nm = modal.querySelector('h3').textContent.trim();
+    const modal = detail.closest('.modal'), nm = (modal.querySelector('h3').dataset.title || modal.querySelector('h3').textContent).trim();
     shareElementAsImage(nm, modal, nm);
   });
   function addMonthsStr(d, k){
@@ -2942,7 +2981,7 @@ function openCustomerDetail(name){
     }
   }
 
-  window.AppAPI = { icon, pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
+  window.AppAPI = { icon, openSupplierDetail, pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
 
   if('serviceWorker' in navigator){
     window.addEventListener('load', ()=>{
