@@ -76,7 +76,7 @@
   let search = { customers:"" };
   let statFilter = "all";
   let statShowPaid = false;   // الافتراضي: الحسابات غير المسددة فقط (عليهم دفعات)
-  let custStatus = 'all';
+  let custStatus = 'pending';
   let sortDesc = true;
   let reportsSubTab = "statistics";
   let saveStatus = 'ok'; // 'ok' | 'error'

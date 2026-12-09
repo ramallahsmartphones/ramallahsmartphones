@@ -1,4 +1,4 @@
-const CACHE_NAME = "daftar-aqsat-v26-pages";
+
 const APP_SHELL = [
   "./",
   "./index.html",
