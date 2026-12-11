@@ -2615,8 +2615,11 @@ function openCustomerDetail(name){
     while(ovDepth < want){ history.pushState({mkOverlay:true}, ''); ovDepth++; }
     if(ovDepth > want){ const n = ovDepth - want; ovDepth = want; ovIgnore++; history.go(-n); }
   }).observe(document.body, {childList:true});
+  // حارس الشاشة الرئيسية: [مدخل جذر] ثم [الرئيسية]. الرجوع من الرئيسية يصل للجذر فنعيد دفع الرئيسية فلا يحدث شيء
+  try{ history.replaceState({mkRoot:true}, ''); history.pushState({mkHome:true}, ''); }catch(e){}
   window.addEventListener('popstate', ()=>{
     if(ovIgnore > 0){ ovIgnore--; return; }
+    if(history.state && history.state.mkRoot){ history.pushState({mkHome:true}, ''); return; }
     if(!ready) return;
     const open = document.querySelectorAll('.overlay');
     if(open.length){ if(ovDepth > 0) ovDepth--; open[open.length-1].remove(); return; }
