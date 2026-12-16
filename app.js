@@ -910,7 +910,47 @@
     state.purchases.filter(p=>!p.itemCode).sort((a,b)=>(a.date||'').localeCompare(b.date||'') || (a.createdAt||'').localeCompare(b.createdAt||'') || (a.id||'').localeCompare(b.id||''))
       .forEach(p=>{ p.itemCode = 'I' + String(++pn).padStart(5,'0'); changed = true; });
     if(syncSalePurchases()) changed = true;
+    if(stampDocCodes()) changed = true;
     if(changed) saveData();
+  }
+  // ---------- أرقام مميزة لا تتكرر ----------
+  // فاتورة مبيعات S / فاتورة مشتريات B / سند قبض R / سند صرف P  =  حرف + سنة(2) + شهر(2) - تسلسل الشهر   مثال: S2612-001
+  // المورّد V00001 ، جهاز المخزون D00001 ، (العميل C00001 ورمز المنتج في كل بيعة I00001 موجودان سابقاً)
+  // أي رقم مكرر يُلغى تلقائياً ويُعاد إصداره، فلا يتكرر رقم أبداً
+  function stampDocCodes(){
+    let changed = false;
+    const nowYm = () => { const t = new Date().toISOString(); return t.slice(2,4) + t.slice(5,7); };
+    const ym = d => { const m = /^(\d{4})-(\d{2})/.exec(String(d||'').slice(0,10)); return m ? m[1].slice(2) + m[2] : nowYm(); };
+    const series = (list, prefix, dateOf) => {
+      const re = new RegExp('^' + prefix + '(\\d{4})-(\\d+)$'), used = new Set(), seq = {};
+      list.forEach(r=>{ const c = r.code; if(!c) return;
+        if(used.has(c)){ r.code = ''; changed = true; return; }
+        used.add(c); const m = re.exec(c); if(m) seq[m[1]] = Math.max(seq[m[1]]||0, +m[2]); });
+      list.filter(r=>!r.code).sort((x,y)=>String(dateOf(x)||'').slice(0,10).localeCompare(String(dateOf(y)||'').slice(0,10)) || (x.createdAt||'').localeCompare(y.createdAt||'') || (x.id||'').localeCompare(y.id||''))
+        .forEach(r=>{ const k = ym(dateOf(r)); seq[k] = (seq[k]||0) + 1; r.code = prefix + k + '-' + String(seq[k]).padStart(3,'0'); changed = true; });
+    };
+    const flat = (list, field, prefix, order) => {
+      const re = new RegExp('^' + prefix + '(\\d+)$'), used = new Set(); let mx = 0;
+      list.forEach(r=>{ const c = r[field]; if(!c) return;
+        if(used.has(c)){ r[field] = ''; changed = true; return; }
+        used.add(c); const m = re.exec(c); if(m) mx = Math.max(mx, +m[1]); });
+      list.filter(r=>!r[field]).sort(order).forEach(r=>{ r[field] = prefix + String(++mx).padStart(5,'0'); changed = true; });
+    };
+    if(!state.supplierTx) state.supplierTx = [];
+    if(!state.suppliers) state.suppliers = [];
+    if(!state.inventory) state.inventory = [];
+    const stx = state.supplierTx;
+    series(state.purchases, 'S', r=>r.date);
+    series(state.payments, 'R', r=>r.date);
+    series(stx.filter(t=>t.type==='purchase'), 'B', r=>r.date);
+    series(stx.filter(t=>t.type==='payment'), 'P', r=>r.date);
+    // كل مورّد يظهر في الحركات أو المخزون يصير له سجل ثابت ورقم (المعرّف مشتق من الاسم كي لا يتكرر لو فُتح البرنامج على جهازين)
+    const have = new Set(state.suppliers.map(x=>x.name));
+    const names = new Set(); stx.forEach(t=>{ if(t.supplier) names.add(t.supplier); }); state.inventory.forEach(i=>{ if(i.supplier) names.add(i.supplier); });
+    names.forEach(nm=>{ if(!have.has(nm)){ have.add(nm); state.suppliers.push({ id: 'sup_' + Array.from(nm).map(c=>c.codePointAt(0).toString(16)).join('_'), name: nm }); changed = true; } });
+    flat(state.suppliers, 'code', 'V', (x,y)=>String(x.name||'').localeCompare(String(y.name||''),'ar'));
+    flat(state.inventory, 'itemCode', 'D', (x,y)=>String(x.date||'').localeCompare(String(y.date||'')) || (x.id||'').localeCompare(y.id||''));
+    return changed;
   }
   // cached wrapper: recompute only when the data actually changed (fixes slow re-render on every keystroke)
   let _accCache = null, _accSig = '';
@@ -973,7 +1013,7 @@
   function applyTxFilter(rows, filterObj, dateField){
     dateField = dateField || 'date';
     let out = rows;
-    if(filterObj.customer) out = out.filter(p=>(p.customerName||'').toLowerCase().includes(filterObj.customer.trim().toLowerCase()));
+    if(filterObj.customer){ const q = filterObj.customer.trim().toLowerCase(); out = out.filter(p=>(p.customerName||'').toLowerCase().includes(q) || (p.code||'').toLowerCase().includes(q) || (p.itemCode||'').toLowerCase().includes(q)); }
     if(filterObj.year) out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && String(d.getFullYear())===filterObj.year; });
     if(filterObj.month) out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && String(d.getMonth()+1)===filterObj.month; });
     if(filterObj.period){ const n = new Date(); out = out.filter(p=>{ const d=new Date(p[dateField]); return !isNaN(d) && d.getFullYear()===n.getFullYear() && (filterObj.period==='year' || d.getMonth()===n.getMonth()); }); }
@@ -1278,8 +1318,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('cart')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}</div>
-                ${colVisible('product') && p.productName ? `<div class="lt-bl" dir="auto">${esc(p.productName)}</div>` : ''}
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="lt-c-code">${esc(p.code)}</span>` : ''}</div>
+                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="auto">${esc(p.productName||'')}${p.itemCode ? ` <span class="lt-c-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('price') ? `<div class="lt-am">${money(p.price)}</div>` : ''}
@@ -1358,7 +1398,7 @@
     wrap.className = "overlay";
     wrap.innerHTML = `
       <div class="modal inv">
-        <h3>${editing?'تعديل فاتورة مبيعات':'فاتورة مبيعات'}</h3>
+        <h3>${editing?'تعديل فاتورة مبيعات':'فاتورة مبيعات'}${editing&&editing.code?` <span class="lt-c-code">${esc(editing.code)}</span>`:''}</h3>
         <div class="inv-g inv-g1">
           <div class="field inv-f"><span class="inv-ic">${icon('user')}</span><label>اسم العميل *</label>${comboHTML('pf_name','اختر العميل',editing?editing.customerName:'')}</div>
           <div class="field inv-f"><span class="inv-ic">${icon('calendar')}</span><label>تاريخ البيع *</label><input type="date" id="pf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
@@ -1523,7 +1563,7 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('receive')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="lt-c-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
                 ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="auto">${esc(p.notes)}</div>` : ''}
               </div>
               <div class="lt-end">
@@ -1546,7 +1586,7 @@
     wrap.className = "overlay";
     wrap.innerHTML = `
       <div class="modal">
-        <h3>${editing?'تعديل سند قبض':'سند قبض'}</h3>
+        <h3>${editing?'تعديل سند قبض':'سند قبض'}${editing&&editing.code?` <span class="lt-c-code">${esc(editing.code)}</span>`:''}</h3>
         <div class="grid2">
           <div class="field grow"><label>اسم العميل *</label><input type="text" id="pyf_name" list="customerNamesModalList" value="${editing?esc(editing.customerName):''}"></div>
           <div class="field"><label>تاريخ القبض *</label><input type="date" id="pyf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
@@ -1779,7 +1819,7 @@
     if(statementsFilter.customer) list = list.filter(c=>c.name.toLowerCase().includes(statementsFilter.customer.trim().toLowerCase()));
     if(statementsFilter.month || statementsFilter.year){
       list = list.filter(c=>{
-        const txs = state.purchases.concat(state.payments).filter(p=>p.customerName===c.name);
+        const txs = state.purchases.concat(state.payments).filter(p=>custKey(p.customerName)===c.name);
         return txs.some(p=>{
           const d = new Date(p.date);
           if(isNaN(d)) return false;
@@ -1797,6 +1837,7 @@
     const statusOptions = [{key:'all', label:'الكل (' + accounts.length + ')'}].concat(PAY_BUCKETS.map(b=>({key:b[0], label:b[1]})));
     const hasFilter = !!(statementsFilter.customer || statementsFilter.month || statementsFilter.year || statementsFilter.top || statementsFilter.min || statFilter!=='all');
     lastStatementsList = list;
+    const totalDue = list.reduce((s,c)=>s+Math.max(0,c.balance),0);
     return `
       <div class="card">
         <div class="card-head">
@@ -1839,6 +1880,7 @@
         <p class="hint tip">${list.length} عميل ضمن هذه الفلترة</p>
         <p class="hint tip">اضغط على أي عميل لعرض كل عملياته بالتفصيل.</p>
         ${list.length===0?emptyState('لا يوجد عملاء ضمن هذا الفلتر',''):pgSlice('statements', list).map(c=>customerCard(c)).join('')}
+        ${list.length ? `<div class="lt-total"><span>إجمالي المبالغ المتبقية (${list.length} عميل)</span><span>${money(totalDue)}</span></div>` : ''}
       </div>
       ${datalistNames('customerNamesList')}
     `;
@@ -1876,6 +1918,7 @@
   }
 
   
+const custKey = n => ((n||'').trim() || '(بدون اسم)');
 function openCustomerDetail(name){
     let matchFirstEnabled = true;
     const wrap = document.createElement("div");
@@ -1884,8 +1927,8 @@ function openCustomerDetail(name){
 
     const RECONCILE_TOLERANCE = 100;
     function computeReconciliation(){
-      const salesAsc = state.purchases.filter(p=>p.customerName===name).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
-      const receiptsAsc = state.payments.filter(p=>p.customerName===name).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+      const salesAsc = state.purchases.filter(p=>custKey(p.customerName)===name).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+      const receiptsAsc = state.payments.filter(p=>custKey(p.customerName)===name).sort((a,b)=>(a.date||"").localeCompare(b.date||""));
       const matchedSaleIds = new Set(), matchedReceiptIds = new Set();
       let diffAdjustment = 0;
       let si = 0, ri = 0;
@@ -1930,8 +1973,8 @@ function openCustomerDetail(name){
     }
 
     function draw(){
-      const sales = state.purchases.filter(p=>p.customerName===name).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-      const receipts = state.payments.filter(p=>p.customerName===name).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      const sales = state.purchases.filter(p=>custKey(p.customerName)===name).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+      const receipts = state.payments.filter(p=>custKey(p.customerName)===name).sort((a,b)=>(b.date||"").localeCompare(a.date||""));
 
       let displaySales = sales, displayReceipts = receipts, countedReceipts = receipts;
       let diffAdjustment = 0;
@@ -1957,12 +2000,12 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="lt-c-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName ? '<div class="su-m su-s">' + esc(s.productName) + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="lt-c-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s">' + esc(s.productName||'') + (s.itemCode ? ' · ' + esc(s.itemCode) : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
-          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}</div></div>
+          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}${(()=>{ const cu = findCustomer(name); return cu && cu.code ? '<div class="su-m su-s">' + esc(cu.code) + '</div>' : ''; })()}</div></div>
           <div class="su-p su-r su-duebox">
             <div class="su-duel">المبلغ المتبقي</div>
             <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
@@ -2003,12 +2046,12 @@ function openCustomerDetail(name){
     const totalBuy = buys.reduce((s,t)=>s+(Number(t.amount)||0),0), totalPay = pays.reduce((s,t)=>s+(Number(t.amount)||0),0);
     const due = totalBuy - totalPay;
     const payRows = pays.map(t=>`
-      <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>دفع <span class="su-m su-s">${fmtDate(t.date)}</span></div></div><b class="su-pos">+${money(t.amount)}</b></div>`).join('');
+      <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>دفع${t.code ? ' <span class="lt-c-code">' + esc(t.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(t.date)}</span></div></div><b class="su-pos">+${money(t.amount)}</b></div>`).join('');
     const buyRows = buys.map(t=>`
-      <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>شراء <span class="su-m su-s">${fmtDate(t.date)}</span></div>${t.notes ? '<div class="su-m su-s">' + esc(t.notes) + '</div>' : ''}</div><b class="su-neg">−${money(t.amount)}</b></div>`).join('');
+      <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>شراء${t.code ? ' <span class="lt-c-code">' + esc(t.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(t.date)}</span></div>${t.notes ? '<div class="su-m su-s">' + esc(t.notes) + '</div>' : ''}</div><b class="su-neg">−${money(t.amount)}</b></div>`).join('');
     wrap.innerHTML = `
       <div class="modal stmt-ui" style="max-width:720px">
-        <div class="su-p su-r su-head"><span class="su-cw">${icon('truck')}</span><div class="su-f1"><h3 class="su-name" data-title="${esc(name)}">${esc(name)}<span class="sup-tag">مورد</span></h3></div></div>
+        <div class="su-p su-r su-head"><span class="su-cw">${icon('truck')}</span><div class="su-f1"><h3 class="su-name" data-title="${esc(name)}">${esc(name)}<span class="sup-tag">مورد</span></h3>${(()=>{ const sr = (state.suppliers||[]).find(x=>x.name===name); return sr && sr.code ? '<div class="su-m su-s">' + esc(sr.code) + '</div>' : ''; })()}</div></div>
         <div class="su-p su-r su-duebox">
           <div class="su-duel">المبلغ المتبقي</div>
           <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
