@@ -1318,8 +1318,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('cart')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="lt-c-code">${esc(p.code)}</span>` : ''}</div>
-                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="auto">${esc(p.productName||'')}${p.itemCode ? ` <span class="lt-c-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}</div>
+                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="auto">${esc(p.productName||'')}${p.itemCode ? ` <span class="doc-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('price') ? `<div class="lt-am">${money(p.price)}</div>` : ''}
@@ -1398,7 +1398,7 @@
     wrap.className = "overlay";
     wrap.innerHTML = `
       <div class="modal inv">
-        <h3>${editing?'تعديل فاتورة مبيعات':'فاتورة مبيعات'}${editing&&editing.code?` <span class="lt-c-code">${esc(editing.code)}</span>`:''}</h3>
+        <h3>${editing?'تعديل فاتورة مبيعات':'فاتورة مبيعات'}${editing&&editing.code?` <span class="doc-code">${esc(editing.code)}</span>`:''}</h3>
         <div class="inv-g inv-g1">
           <div class="field inv-f"><span class="inv-ic">${icon('user')}</span><label>اسم العميل *</label>${comboHTML('pf_name','اختر العميل',editing?editing.customerName:'')}</div>
           <div class="field inv-f"><span class="inv-ic">${icon('calendar')}</span><label>تاريخ البيع *</label><input type="date" id="pf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
@@ -1563,7 +1563,7 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('receive')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="lt-c-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
                 ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="auto">${esc(p.notes)}</div>` : ''}
               </div>
               <div class="lt-end">
@@ -1586,7 +1586,7 @@
     wrap.className = "overlay";
     wrap.innerHTML = `
       <div class="modal">
-        <h3>${editing?'تعديل سند قبض':'سند قبض'}${editing&&editing.code?` <span class="lt-c-code">${esc(editing.code)}</span>`:''}</h3>
+        <h3>${editing?'تعديل سند قبض':'سند قبض'}${editing&&editing.code?` <span class="doc-code">${esc(editing.code)}</span>`:''}</h3>
         <div class="grid2">
           <div class="field grow"><label>اسم العميل *</label><input type="text" id="pyf_name" list="customerNamesModalList" value="${editing?esc(editing.customerName):''}"></div>
           <div class="field"><label>تاريخ القبض *</label><input type="date" id="pyf_date" lang="en-GB" dir="ltr" value="${editing?(editing.date||'').slice(0,10):new Date().toISOString().slice(0,10)}"></div>
@@ -2000,9 +2000,9 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="lt-c-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="doc-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="lt-c-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s">' + esc(s.productName||'') + (s.itemCode ? ' · ' + esc(s.itemCode) : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="doc-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s">' + esc(s.productName||'') + (s.itemCode ? '<span class="doc-code"> · ' + esc(s.itemCode) + '</span>' : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
           <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}${(()=>{ const cu = findCustomer(name); return cu && cu.code ? '<div class="su-m su-s">' + esc(cu.code) + '</div>' : ''; })()}</div></div>

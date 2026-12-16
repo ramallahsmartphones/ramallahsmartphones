@@ -619,3 +619,7 @@ html[data-theme="dark"] input[type=checkbox]:checked{background:var(--ac);}
 .lt-c-rem{color:var(--bad);font-size:13.5px;font-weight:700;}
 /* كلمة «مورد» بجانب الاسم في كشف المورّد وبطاقته، بلون مختلف */
 .sup-tag{display:inline-block;margin-inline-start:8px;padding:1px 9px;border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:700;vertical-align:middle;}
+
+/* أرقام الفواتير والسندات ورمز المنتج: تظهر على الشاشات الكبيرة فقط، وتُخفى على الهاتف */
+.doc-code{color:var(--ac);font-size:12.5px;font-weight:600;}
+@media (max-width:760px){.doc-code{display:none!important;}}
