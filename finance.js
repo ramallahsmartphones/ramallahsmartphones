@@ -84,10 +84,10 @@ function waLink(key,msg){
 
 // ---------- views ----------
 function vAcc(){const s=S(),un=s.payments.filter(p=>!p.accountId&&isCash(p));
-  return `<div class="card"><div class="card-head"><h2>الصناديق والحسابات البنكية</h2><button class="btn btn-primary btn-sm" data-act="addAcc">+ حساب</button></div>
-  ${s.accounts.length?`<div class="table-wrap"><table><thead><tr><th>الحساب</th><th>النوع</th><th>افتتاحي</th><th>الرصيد الحالي</th><th></th></tr></thead><tbody>
-  ${s.accounts.map(a=>`<tr><td class="name-cell">${E(a.name)}</td><td>${a.type==='bank'?'بنك':'صندوق'}</td><td class="num">${M(a.opening)}</td><td class="num">${M(accBal(a))}</td><td><button class="btn btn-ghost btn-sm" data-act="accStmt" data-id="${a.id}">كشف حساب</button> <button class="icon-btn" data-act="editAcc" data-id="${a.id}" title="تعديل">✎</button><button class="icon-btn" data-act="delAcc" data-id="${a.id}">✕</button></td></tr>`).join('')}
-  </tbody><tfoot><tr><td style="font-weight:800">الإجمالي</td><td></td><td></td><td class="num" style="font-weight:800">${M(sum(s.accounts,accBal))}</td><td></td></tr></tfoot></table></div>`
+  return `<div class="card"><div class="card-head"><button class="btn btn-primary btn-sm" data-act="addAcc">+ حساب</button></div>
+  ${s.accounts.length?`<div class="table-wrap"><table><thead><tr><th>الحساب</th><th>الرصيد الحالي</th><th></th></tr></thead><tbody>
+  ${s.accounts.map(a=>`<tr><td class="name-cell">${E(a.name)}</td><td class="num">${M(accBal(a))}</td><td><button class="btn btn-ghost btn-sm" data-act="accStmt" data-id="${a.id}">كشف حساب</button> <button class="icon-btn" data-act="editAcc" data-id="${a.id}" title="تعديل">✎</button><button class="icon-btn" data-act="delAcc" data-id="${a.id}">✕</button></td></tr>`).join('')}
+  </tbody><tfoot><tr><td style="font-weight:800">الإجمالي</td><td class="num" style="font-weight:800">${M(sum(s.accounts,accBal))}</td><td></td></tr></tfoot></table></div>`
   :'<div class="empty"><b>لا توجد حسابات</b>أضف صندوقاً أو حساباً بنكياً، ثم اختره عند تسجيل كل قبض.</div>'}
   <p class="hint tip">مقبوضات بلا حساب محدد: ${un.length} (${M(sum(un,x=>x.amount))}) <span class="tip"> — لا تدخل في أرصدة الحسابات.</span></p></div>`;}
 
@@ -186,7 +186,7 @@ function vSups(){const names=supNames(),ic=A().icon('truck');
     <div class="lt-f"><div class="lt-ln"><span class="lt-nm">${E(nm)}</span>${r.code?`<span class="lt-c-code">${E(r.code)}</span>`:''}</div>
     ${r.phone||r.address?`<div class="lt-ln">${r.phone?`<span class="lt-c-ph" dir="ltr">${E(r.phone)}</span>`:''}${r.address?`<span class="lt-c-ad" dir="auto">${E(r.address)}</span>`:''}</div>`:''}
     ${r.notes?`<div class="lt-ln"><span class="lt-c-nt" dir="auto">${E(r.notes)}</span></div>`:''}</div>
-    <div class="lt-act"><button class="icon-btn" data-act="editSupplier" data-name="${E(nm)}" title="تعديل">✎</button>${supHasTx(nm)?'':`<button class="icon-btn" data-act="delSupplier" data-name="${E(nm)}" title="حذف">✕</button>`}</div></div>`;}).join('')}</div>`
+    <div class="lt-act"><button class="icon-btn" data-act="editSupplier" data-name="${E(nm)}" title="تعديل">✎</button><button class="icon-btn" data-act="delSupplier" data-name="${E(nm)}" title="حذف">✕</button></div></div>`;}).join('')}</div>`
   :'<div class="empty"><b>لا يوجد موردون</b>اضغط «+ مورد» لإضافة أول مورّد.</div>'}</div>`;}
 
 // ---------- كشف حساب الصندوق / الحساب البنكي ----------
@@ -245,7 +245,16 @@ function act(a,d){const s=S(),U=A().uid;
         rec.name=v.name;rec.phone=v.phone;rec.address=v.address;rec.notes=v.notes;
         if(v.name!==old){s.supplierTx.forEach(t=>{if(t.supplier===old)t.supplier=v.name;});s.inventory.forEach(i=>{if(i.supplier===old)i.supplier=v.name;});s.purchases.forEach(p=>{if(p.supplier===old)p.supplier=v.name;});}
         done();});}
-  else if(a==='delSupplier'){if(supHasTx(d.name)){A().toast('لا يمكن حذف مورّد عليه عمليات');return;}if(!confirm('حذف المورّد؟'))return;s.suppliers=s.suppliers.filter(x=>x.name!==d.name);done();}
+  else if(a==='delSupplier'){const nm=d.name,has=supHasTx(nm);
+    if(!confirm(has?'المورّد «'+nm+'» لديه حركات (مشتريات / سندات صرف / مخزون / مبيعات). سيتم حذف المورّد وجميع حركاته من حساب الموردين، وتبقى المبيعات والمخزون بدون مورّد. هل تريد المتابعة؟':'حذف المورّد «'+nm+'»؟'))return;
+    s.suppliers=(s.suppliers||[]).filter(x=>x.name!==nm);
+    if(has){
+      s.supplierTx=s.supplierTx.filter(t=>t.supplier!==nm);
+      s.inventory.forEach(i=>{if(i.supplier===nm)i.supplier='';});
+      // blank the supplier on sales too, so the automatic purchase sync doesn't recreate the supplier's purchases
+      s.purchases.forEach(p=>{if((p.supplier||'').trim()===nm){p.supplier='';p.updatedAt=new Date().toISOString();}});
+    }
+    done();}
   else if(a==='addPurchase'){const sp=supNames();if(need(sp.length,'أضف مورّداً أولاً من «+ إضافة مورد»'))return;
     form('فاتورة مشتريات',[{id:'supplier',label:'المورّد',options:sp.map(x=>[x,x])},{id:'name',label:'المنتج',wide:1},{id:'cost',label:'المبلغ',type:'number'},{id:'date',label:'التاريخ',type:'date',value:today()},
       {id:'pay',label:'الدفع',options:[['debt','ذمة على المورّد'],['paid','مدفوع من حساب']]},{id:'accountId',label:'المدفوع من حساب',options:acctOpts()},{id:'stock',label:'المخزون',options:[['yes','أضفه للمخزون'],['no','بدون مخزون']],wide:1}],
