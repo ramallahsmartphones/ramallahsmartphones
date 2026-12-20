@@ -1890,15 +1890,12 @@
     let st = '';
     if(c.overdue) st = 'st-bad'; else if(c.paidOff) st = 'st-ok'; else if(c.hasPending) st = 'st-warn';
     const dd = lastPayDays(c), stText = '<b class="cc-days">' + (dd === null ? '—' : dd) + '</b>';
-    const lim = creditLimitOf(c.name);
-    const overLimit = lim > 0 && c.balance > lim ? '<div class="cc-sub"><span class="badge badge-bad badge-strong">تجاوز الحد</span></div>' : '';
     const due = Math.max(0, c.balance), amtCls = due > 0.009 ? 'debit' : 'credit';
     return `
       <div class="customer-card cc" data-opencustomer="${esc(c.name)}" style="cursor:pointer">
         <div class="cc-top">
           <div class="cc-id">
             <div class="customer-name">${esc(dispName(c.name))}</div>
-            ${overLimit}
           </div>
           <div class="cc-amt-box ${amtCls}">
             <small>المبلغ المتبقي</small>
