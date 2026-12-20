@@ -404,13 +404,15 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .cc-av.st-ok{color:var(--st-ok);background:var(--st-ok-bg);border:3px solid currentColor;}
 .cc-av.st-warn{color:var(--st-warn);background:var(--st-warn-bg);border:3px solid currentColor;}
 .cc-av.st-bad{color:var(--st-bad);background:var(--st-bad-bg);border:3px solid currentColor;}
-.cc-list{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,auto) auto;justify-content:end;align-items:center;gap:8px 7px;font-size:clamp(12.5px,3.4vw,13.5px);}
+.cc-list{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:stretch;align-items:center;gap:8px 7px;font-size:clamp(12.5px,3.4vw,13.5px);}
 .cc-row{display:contents;}
 .cc-ic{width:clamp(28px,8.2vw,32px);aspect-ratio:1;border-radius:50%;background:var(--cc-ic);color:var(--cc-ici);display:flex;align-items:center;justify-content:center;}
 .cc-ic svg{width:18px;height:18px;}
 .cc-l{color:var(--cc-mut);}
-.cc-pos,.cc-neg{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.cc-pos,.cc-neg{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left;}
+.cc-d{min-width:0;white-space:nowrap;}
 .cc-pos{color:#1f9d55;}.cc-neg{color:#e5383b;}
+.cc-d b{font-weight:700;color:var(--cc-ink);}
 .cc-row b{font-weight:700;color:var(--cc-ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
 
 /* ===== نافذة كشف حساب العميل بنمط One UI الداكن ===== */
@@ -625,3 +627,12 @@ html[data-theme="dark"] input[type=checkbox]:checked{background:var(--ac);}
 /* أرقام الفواتير والسندات ورمز المنتج: تظهر على الشاشات الكبيرة فقط، وتُخفى على الهاتف */
 .doc-code{color:var(--ac);font-size:12.5px;font-weight:600;}
 @media (max-width:760px){.doc-code{display:none!important;}}
+
+/* بطاقة العميل: بطاقة أغمق من خلفية الصفحة + إطارات وفواصل أوضح بنحو 30% */
+html[data-theme="dark"] .customer-card.cc{--cc-bg:#241b17;--cc-ring:rgba(255,255,255,.14);--cc-line:rgba(255,255,255,.156);}
+html[data-theme="dark"] body:has(.customer-card.cc){background:#43352e;}
+html[data-theme="dark"][data-dark="black"] .customer-card.cc{--cc-bg:#000000;--cc-ring:rgba(255,255,255,.14);--cc-line:rgba(255,255,255,.156);}
+html[data-theme="dark"][data-dark="black"] body:has(.customer-card.cc){background:#1a1a1c;}
+html[data-theme="light"] .customer-card.cc{--cc-bg:#f0f0f3;--cc-ring:#cfcfd6;--cc-line:#cfcfd6;}
+html[data-theme="light"] body:has(.customer-card.cc){background:#ffffff;}
+html[data-theme="dark"] .cc-pos{color:#6fe0a0;}html[data-theme="dark"] .cc-neg{color:#ff9189;}
