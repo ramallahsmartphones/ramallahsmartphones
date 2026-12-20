@@ -1905,8 +1905,8 @@
         <div class="cc-rows">
           <span class="cc-av ${st}">${stText}</span>
           <div class="cc-list">
-            <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><span class="cc-d"><b>${fmtDate(c.lastPayment)}</b> <span class="cc-l">قبض</span></span><span class="cc-pos" dir="ltr">${c.lastPayment ? '+' + money(c.lastPaymentAmt) : ''}</span></div>
-            <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><span class="cc-d"><b>${fmtDate(c.lastPurchase)}</b> <span class="cc-l">بيع</span></span><span class="cc-neg" dir="ltr">${c.lastPurchase ? '−' + money(c.lastPurchaseAmt) : ''}</span></div>
+            <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><b class="cc-dt">${fmtDate(c.lastPayment)}</b><span class="cc-l cc-mid">قبض</span><span class="cc-pos" dir="ltr">${c.lastPayment ? '+' + money(c.lastPaymentAmt) : ''}</span></div>
+            <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><b class="cc-dt">${fmtDate(c.lastPurchase)}</b><span class="cc-l cc-mid">بيع</span><span class="cc-neg" dir="ltr">${c.lastPurchase ? '−' + money(c.lastPurchaseAmt) : ''}</span></div>
           </div>
         </div>
       </div>`;
