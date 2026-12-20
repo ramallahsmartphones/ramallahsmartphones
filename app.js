@@ -981,14 +981,14 @@
       c.totalProfit += Number(p.profit)||0;
       c.purCount++;
       if(!c.firstPurchase || new Date(p.date) < new Date(c.firstPurchase)) c.firstPurchase = p.date;
-      if(!c.lastPurchase || new Date(p.date) > new Date(c.lastPurchase)) c.lastPurchase = p.date;
+      if(!c.lastPurchase || new Date(p.date) > new Date(c.lastPurchase)){ c.lastPurchase = p.date; c.lastPurchaseAmt = Number(p.price)||0; }
       if(!c.lastActivity || new Date(p.date) > new Date(c.lastActivity)) c.lastActivity = p.date;
     }
     for(const p of state.payments){
       const c = get(p.customerName);
       c.totalCredit += Number(p.amount)||0;
       c.payCount++;
-      if(isCashReceipt(p) && (!c.lastPayment || new Date(p.date) > new Date(c.lastPayment))) c.lastPayment = p.date;
+      if(isCashReceipt(p) && (!c.lastPayment || new Date(p.date) > new Date(c.lastPayment))){ c.lastPayment = p.date; c.lastPaymentAmt = Number(p.amount)||0; }
       if(!c.lastActivity || new Date(p.date) > new Date(c.lastActivity)) c.lastActivity = p.date;
     }
     // include customers with zero activity too
@@ -1318,8 +1318,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('cart')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}</div>
-                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="auto">${esc(p.productName||'')}${p.itemCode ? ` <span class="doc-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
+                <div class="lt-nm">${esc(dispName(p.customerName))}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}</div>
+                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="rtl">${esc(p.productName||'')}${p.itemCode ? ` <span class="doc-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('price') ? `<div class="lt-am">${money(p.price)}</div>` : ''}
@@ -1563,8 +1563,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('receive')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
-                ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="auto">${esc(p.notes)}</div>` : ''}
+                <div class="lt-nm">${esc(dispName(p.customerName))}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
+                ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="rtl">${esc(p.notes)}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('amount') ? `<div class="lt-am lt-pos">+${money(p.amount)}</div>` : ''}
@@ -1890,7 +1890,6 @@
     let st = '';
     if(c.overdue) st = 'st-bad'; else if(c.paidOff) st = 'st-ok'; else if(c.hasPending) st = 'st-warn';
     const dd = lastPayDays(c), stText = '<b class="cc-days">' + (dd === null ? '—' : dd) + '</b>';
-    const cnote = noteWithOld(c.name, c.notes);
     const lim = creditLimitOf(c.name);
     const overLimit = lim > 0 && c.balance > lim ? '<div class="cc-sub"><span class="badge badge-bad badge-strong">تجاوز الحد</span></div>' : '';
     const due = Math.max(0, c.balance), amtCls = due > 0.009 ? 'debit' : 'credit';
@@ -1899,7 +1898,6 @@
         <div class="cc-top">
           <div class="cc-id">
             <div class="customer-name">${esc(dispName(c.name))}</div>
-            ${cnote ? `<div class="cc-note" dir="auto">${esc(cnote)}</div>` : ''}
             ${overLimit}
           </div>
           <div class="cc-amt-box ${amtCls}">
@@ -1910,8 +1908,8 @@
         <div class="cc-rows">
           <span class="cc-av ${st}">${stText}</span>
           <div class="cc-list">
-            <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><span class="cc-l">أحدث عملية قبض</span><b>${fmtDate(c.lastPayment)}</b></div>
-            <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><span class="cc-l">أحدث عملية بيع</span><b>${fmtDate(c.lastPurchase)}</b></div>
+            <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><b>${fmtDate(c.lastPayment)}</b><span class="cc-pos">${c.lastPayment ? '+' + money(c.lastPaymentAmt) : ''}</span></div>
+            <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><b>${fmtDate(c.lastPurchase)}</b><span class="cc-neg">${c.lastPurchase ? '−' + money(c.lastPurchaseAmt) : ''}</span></div>
           </div>
         </div>
       </div>`;
@@ -2000,12 +1998,12 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="doc-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="doc-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s" dir="rtl">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="doc-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s">' + esc(s.productName||'') + (s.itemCode ? '<span class="doc-code"> · ' + esc(s.itemCode) + '</span>' : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="doc-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s" dir="rtl">' + esc(s.productName||'') + (s.itemCode ? '<span class="doc-code"> · ' + esc(s.itemCode) + '</span>' : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
-          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}${(()=>{ const cu = findCustomer(name); return cu && cu.code ? '<div class="su-m su-s">' + esc(cu.code) + '</div>' : ''; })()}</div></div>
+          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3></div></div>
           <div class="su-p su-r su-duebox">
             <div class="su-duel">المبلغ المتبقي</div>
             <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>

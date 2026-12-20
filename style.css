@@ -409,6 +409,8 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .cc-ic{width:clamp(28px,8.2vw,32px);aspect-ratio:1;border-radius:50%;background:var(--cc-ic);color:var(--cc-ici);display:flex;align-items:center;justify-content:center;}
 .cc-ic svg{width:18px;height:18px;}
 .cc-l{color:var(--cc-mut);}
+.cc-pos,.cc-neg{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
+.cc-pos{color:#1f9d55;}.cc-neg{color:#e5383b;}
 .cc-row b{font-weight:700;color:var(--cc-ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
 
 /* ===== نافذة كشف حساب العميل بنمط One UI الداكن ===== */
