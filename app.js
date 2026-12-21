@@ -775,7 +775,7 @@
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : (element.classList.contains('cc') ? (getComputedStyle(document.body).backgroundColor || '#ffffff') : '#fffdf8'), scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
     }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
     element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
@@ -792,6 +792,16 @@
     }
     if(blobs.some(x=>!x)){ showToast("تعذّر إنشاء الصورة"); return; }
     await shareBlobs(title, blobs, filename);
+  }
+  // بطاقة مختصرة: ضغطة واحدة تفتح التفاصيل، وضغطتان متتاليتان تشاركان البطاقة كصورة
+  function cardTap(card, openFn){
+    if(card._tapT){
+      clearTimeout(card._tapT); card._tapT = null;
+      const nm = dispName(card.dataset.opencustomer || card.dataset.opensup || 'بطاقة');
+      shareElementAsImage(nm, card, nm + '.png');
+      return;
+    }
+    card._tapT = setTimeout(()=>{ card._tapT = null; openFn(); }, 300);
   }
   function uid(p){ return (p||'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,9); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
@@ -2892,7 +2902,7 @@ function openCustomerDetail(name){
           shareText('كشوف حسابات العملاء', text);
         });
         document.querySelectorAll("[data-opencustomer]").forEach(card=>card.addEventListener("click",()=>{
-          openCustomerDetail(card.dataset.opencustomer);
+          cardTap(card, ()=>openCustomerDetail(card.dataset.opencustomer));
         }));
       } else if(reportsSubTab==="incomeList"){
         if(incomeListUnlocked){
@@ -3021,7 +3031,7 @@ function openCustomerDetail(name){
     }
   }
 
-  window.AppAPI = { icon, openSupplierDetail, pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
+  window.AppAPI = { icon, cardTap, openSupplierDetail, pageify, pgSlice, pgReset: ()=>{ Object.keys(pgLimits).forEach(k=>delete pgLimits[k]); }, isCashReceipt, get state(){return state;}, save:saveData, render, money, esc, fmtDate, uid, toast:showToast, logHistory, computeAccounts, allCustomerNames };
 
   if('serviceWorker' in navigator){
     window.addEventListener('load', ()=>{

@@ -305,7 +305,7 @@ function link(itemId,pid){if(!pid)return;const s=S(),it=s.inventory.find(x=>x.id
 
 function render(){return ({accounts:vAcc,inv:vInv,plans:vPlans,chq:vChq,rep:vRep,supst:vSupSt,sups:vSups}[sub]||vAcc)();}
 function bind(){const root=document.getElementById('tabContent');
-  root.addEventListener('click',e=>{const oc=e.target.closest('[data-opensup]');if(oc){A().openSupplierDetail(oc.dataset.opensup);return;}
+  root.addEventListener('click',e=>{const oc=e.target.closest('[data-opensup]');if(oc){A().cardTap(oc,()=>A().openSupplierDetail(oc.dataset.opensup));return;}
     const t=e.target.closest('[data-act],[data-sub]');if(!t)return;
     if(t.dataset.sub){sub=t.dataset.sub;A().pgReset();A().render();return;}act(t.dataset.act,t.dataset);});
   root.addEventListener('change',e=>{if(e.target.dataset.link)link(e.target.dataset.link,e.target.value);
