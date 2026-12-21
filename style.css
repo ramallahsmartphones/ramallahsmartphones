@@ -637,3 +637,9 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#f0f0f3;--cc-ring:#cfcfd6;--c
 html[data-theme="light"] body:has(.customer-card.cc){background:#ffffff;}
 html[data-theme="dark"] .cc-pos{color:#6fe0a0;}html[data-theme="dark"] .cc-neg{color:#ff9189;}
 .cc-mid{text-align:center;font-weight:600;}
+
+/* بطاقة العميل المختصرة: تخطيط جديد (بدون دائرة، الأيام تحت الاسم) */
+.cc-days-line{font-size:8.25px;font-weight:700;margin-top:3px;color:var(--cc-mut);}
+.cc-rows{display:block;}
+.cc-list{grid-template-columns:auto auto minmax(0,1fr) auto;font-size:clamp(15px,4.08vw,16.2px);gap:10px 8px;}
+.cc-mid{text-align:center;}

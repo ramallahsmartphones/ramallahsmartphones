@@ -1896,14 +1896,13 @@
         <div class="cc-top">
           <div class="cc-id">
             <div class="customer-name">${esc(dispName(c.name))}</div>
+            <div class="cc-days-line">${dd === null ? '—' : dd + ' يوم'}</div>
           </div>
           <div class="cc-amt-box ${amtCls}">
-            <small>المبلغ المتبقي</small>
             <div class="cc-amt">${money(due)}</div>
           </div>
         </div>
         <div class="cc-rows">
-          <span class="cc-av ${st}">${stText}</span>
           <div class="cc-list">
             <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><b class="cc-dt">${fmtDate(c.lastPayment)}</b><span class="cc-l cc-mid">قبض</span><span class="cc-pos" dir="ltr">${c.lastPayment ? '+' + money(c.lastPaymentAmt) : ''}</span></div>
             <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><b class="cc-dt">${fmtDate(c.lastPurchase)}</b><span class="cc-l cc-mid">بيع</span><span class="cc-neg" dir="ltr">${c.lastPurchase ? '−' + money(c.lastPurchaseAmt) : ''}</span></div>
