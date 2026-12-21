@@ -156,16 +156,17 @@ function vRep(){const s=S(),ag=aging(),tot=[0,1,2,3].map(i=>sum(ag,r=>r.bk[i]));
 // ---------- كشف حساب الموردين: بطاقة لكل مورّد، وعند الضغط عليها يُفتح كشف حركاته بنفس نموذج كشف العميل ----------
 function supStats(nm){const t=S().supplierTx.filter(x=>x.supplier===nm),b=t.filter(x=>x.type==='purchase'),p=t.filter(x=>x.type==='payment');
   const last=a=>a.reduce((m,x)=>(x.date||'')>m?(x.date||''):m,'');
-  const cost=sum(b,x=>x.amount),paid=sum(p,x=>x.amount);return {name:nm,code:(supRec(nm)||{}).code||'',cost,paid,rem:cost-paid,lastBuy:last(b),lastPay:last(p),count:t.length};}
+  const lastAmt=a=>{let m=null;a.forEach(x=>{if(!m||(x.date||'')>=(m.date||''))m=x;});return m?n(m.amount):0;};
+  const cost=sum(b,x=>x.amount),paid=sum(p,x=>x.amount);return {name:nm,code:(supRec(nm)||{}).code||'',cost,paid,rem:cost-paid,lastBuy:last(b),lastPay:last(p),lastBuyAmt:lastAmt(b),lastPayAmt:lastAmt(p),count:t.length};}
 const swLbl=(id,on,txt)=>`<label class="sw-lbl"><input type="checkbox" id="${id}" ${on?'checked':''}> ${txt}</label>`;
 
-function supCard(r){const ic=A().icon,st=r.rem>0.009?['st-warn','<span>عليك<br>دفعات</span>']:(r.cost>0?['st-ok','<span>مسدد<br>بالكامل</span>']:['',ic('truck')]);
+function supCard(r){const ic=A().icon;
   const due=Math.max(0,r.rem);
   return `<div class="customer-card cc" data-opensup="${E(r.name)}" style="cursor:pointer"><div class="cc-top"><div class="cc-id"><div class="customer-name">${E(r.name)}<span class="sup-tag">مورد</span>${r.code?` <span class="lt-c-code">${E(r.code)}</span>`:''}</div></div>
-    <div class="cc-amt-box ${due>0.009?'debit':'credit'}"><small>المبلغ المتبقي</small><div class="cc-amt">${M(due)}</div></div></div>
-    <div class="cc-rows"><span class="cc-av ${st[0]}">${st[1]}</span><div class="cc-list">
-    <div class="cc-row"><span class="cc-ic">${ic('cart')}</span><span class="cc-l">أحدث عملية شراء</span><b>${r.lastBuy?D(r.lastBuy):'—'}</b></div>
-    <div class="cc-row"><span class="cc-ic">${ic('receive')}</span><span class="cc-l">أحدث عملية دفع</span><b>${r.lastPay?D(r.lastPay):'—'}</b></div></div></div></div>`;}
+    <div class="cc-amt-box ${due>0.009?'debit':'credit'}"><div class="cc-amt">${M(due)}</div></div></div>
+    <div class="cc-rows"><div class="cc-list">
+    <div class="cc-row"><span class="cc-ic">${ic('cart')}</span><b class="cc-dt">${r.lastBuy?D(r.lastBuy):'—'}</b><span class="cc-l cc-mid">شراء</span><span class="cc-neg" dir="ltr">${r.lastBuy?'−'+M(r.lastBuyAmt):''}</span></div>
+    <div class="cc-row"><span class="cc-ic">${ic('receive')}</span><b class="cc-dt">${r.lastPay?D(r.lastPay):'—'}</b><span class="cc-l cc-mid">دفع</span><span class="cc-pos" dir="ltr">${r.lastPay?'+'+M(r.lastPayAmt):''}</span></div></div></div></div>`;}
 
 function vSupSt(){const q=supFilter.trim().toLowerCase();
   let rows=supNames().map(supStats).filter(r=>r.count>0&&(!q||r.name.toLowerCase().includes(q)||(r.code||'').toLowerCase().includes(q)));
