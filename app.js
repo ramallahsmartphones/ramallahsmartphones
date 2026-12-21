@@ -753,6 +753,7 @@
     let canvas, cuts = [], frames = null, pdfOpts = null;
     const isStmt = element.classList.contains('stmt-modal');
     if(element.classList.contains('stmt-ui')) element.classList.add('capturing');
+    if(element.classList.contains('cc')) element.classList.add('cc-cap');   // compact card: real border instead of the inset shadow, normal digits (html2canvas draws both wrongly)
     if(isStmt) element.classList.add('capturing');   // CSS borders are hidden while capturing; they are drawn on the image instead
     try{
       const w0 = element.offsetWidth || 1, h0 = element.scrollHeight || 1;
@@ -776,8 +777,8 @@
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
       canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : (element.classList.contains('cc') ? (getComputedStyle(document.body).backgroundColor || '#ffffff') : '#fffdf8'), scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
-    }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
-    element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
+    }catch(e){ element.classList.remove('capturing'); element.classList.remove('cc-cap'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
+    element.classList.remove('capturing'); element.classList.remove('cc-cap'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
     if(needsPages){
       try{ await sharePdf(title, canvasToPdf(canvas, cuts, frames, pdfOpts), filename); return; }
@@ -1932,7 +1933,7 @@
         <div class="cc-top">
           <div class="cc-id">
             <div class="customer-name">${esc(dispName(c.name))}</div>
-            <div class="cc-days-line">${dd === null ? '—' : dd + ' يوم'}</div>
+            <div class="cc-bot"><div class="cc-days-line">${dd === null ? '—' : dd + ' يوم'}</div></div>
           </div>
           <div class="cc-amt-box ${amtCls}">
             <div class="cc-amt">${money(due)}</div>

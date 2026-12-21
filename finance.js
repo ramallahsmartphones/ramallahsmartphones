@@ -162,7 +162,7 @@ const swLbl=(id,on,txt)=>`<label class="sw-lbl"><input type="checkbox" id="${id}
 
 function supCard(r){const ic=A().icon;
   const due=Math.max(0,r.rem);
-  return `<div class="customer-card cc" data-opensup="${E(r.name)}" style="cursor:pointer"><div class="cc-top"><div class="cc-id"><div class="customer-name">${E(r.name)}<span class="sup-tag">مورد</span>${r.code?` <span class="lt-c-code">${E(r.code)}</span>`:''}</div></div>
+  return `<div class="customer-card cc" data-opensup="${E(r.name)}" style="cursor:pointer"><div class="cc-top"><div class="cc-id"><div class="customer-name">${E(r.name)}</div><div class="cc-bot"><span class="sup-tag">مورد</span>${r.code?`<span class="lt-c-code">${E(r.code)}</span>`:''}</div></div>
     <div class="cc-amt-box ${due>0.009?'debit':'credit'}"><div class="cc-amt">${M(due)}</div></div></div>
     <div class="cc-rows"><div class="cc-list">
     <div class="cc-row"><span class="cc-ic">${ic('cart')}</span><b class="cc-dt">${r.lastBuy?D(r.lastBuy):'—'}</b><span class="cc-l cc-mid">شراء</span><span class="cc-neg" dir="ltr">${r.lastBuy?'−'+M(r.lastBuyAmt):''}</span></div>
