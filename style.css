@@ -404,15 +404,11 @@ html[data-theme="light"] .customer-card.cc{--cc-bg:#ffffff;--cc-ink:#0d0d0d;--cc
 .cc-av.st-ok{color:var(--st-ok);background:var(--st-ok-bg);border:3px solid currentColor;}
 .cc-av.st-warn{color:var(--st-warn);background:var(--st-warn-bg);border:3px solid currentColor;}
 .cc-av.st-bad{color:var(--st-bad);background:var(--st-bad-bg);border:3px solid currentColor;}
-.cc-list{flex:1;min-width:0;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;justify-content:stretch;align-items:center;gap:8px 7px;font-size:clamp(12.5px,3.4vw,13.5px);}
+.cc-list{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,auto) auto;justify-content:end;align-items:center;gap:8px 7px;font-size:clamp(12.5px,3.4vw,13.5px);}
 .cc-row{display:contents;}
 .cc-ic{width:clamp(28px,8.2vw,32px);aspect-ratio:1;border-radius:50%;background:var(--cc-ic);color:var(--cc-ici);display:flex;align-items:center;justify-content:center;}
 .cc-ic svg{width:18px;height:18px;}
 .cc-l{color:var(--cc-mut);}
-.cc-pos,.cc-neg{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left;}
-.cc-d{min-width:0;white-space:nowrap;}
-.cc-pos{color:#1f9d55;}.cc-neg{color:#e5383b;}
-.cc-d b{font-weight:700;color:var(--cc-ink);}
 .cc-row b{font-weight:700;color:var(--cc-ink);white-space:nowrap;font-variant-numeric:tabular-nums;}
 
 /* ===== نافذة كشف حساب العميل بنمط One UI الداكن ===== */
@@ -628,31 +624,18 @@ html[data-theme="dark"] input[type=checkbox]:checked{background:var(--ac);}
 .doc-code{color:var(--ac);font-size:12.5px;font-weight:600;}
 @media (max-width:760px){.doc-code{display:none!important;}}
 
-/* بطاقة العميل: بطاقة أغمق من خلفية الصفحة + إطارات وفواصل أوضح بنحو 30% */
-html[data-theme="dark"] .customer-card.cc{--cc-bg:#241b17;--cc-ring:rgba(255,255,255,.14);--cc-line:rgba(255,255,255,.156);}
-html[data-theme="dark"] body:has(.customer-card.cc){background:#43352e;}
-html[data-theme="dark"][data-dark="black"] .customer-card.cc{--cc-bg:#000000;--cc-ring:rgba(255,255,255,.14);--cc-line:rgba(255,255,255,.156);}
-html[data-theme="dark"][data-dark="black"] body:has(.customer-card.cc){background:#1a1a1c;}
-html[data-theme="light"] .customer-card.cc{--cc-bg:#f0f0f3;--cc-ring:#cfcfd6;--cc-line:#cfcfd6;}
-html[data-theme="light"] body:has(.customer-card.cc){background:#ffffff;}
-html[data-theme="dark"] .cc-pos{color:#6fe0a0;}html[data-theme="dark"] .cc-neg{color:#ff9189;}
-.cc-mid{text-align:center;font-weight:600;}
-
-/* بطاقة العميل المختصرة: تخطيط جديد (بدون دائرة، الأيام تحت الاسم) */
-.cc-days-line{font-size:8.25px;font-weight:700;margin-top:3px;color:var(--cc-mut);}
-.cc-rows{display:block;}
-.cc-list{grid-template-columns:auto auto minmax(0,1fr) auto;font-size:clamp(15px,4.08vw,16.2px);gap:10px 8px;}
-.cc-mid{text-align:center;}
-.cc-ic{width:36px;}
-.customer-card.cc[data-opencustomer],.customer-card.cc[data-opensup]{touch-action:pan-y;will-change:transform;}
-/* تخطيط الجزء العلوي: الاسم في منتصف المنطقة، والسطر الصغير فوق الخط مباشرة */
-.cc-top{align-items:stretch;}
-.cc-id{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;}
-.cc-id .customer-name{flex:1;display:flex;align-items:center;justify-content:center;}
-.cc-bot{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:2px;line-height:1.2;}
-.cc-bot .cc-days-line{margin:0;}
-.cc-amt-box{align-self:center;}
-.cc-rows{margin-top:4px;}
-/* عند التصوير للمشاركة: بدون ظل داخلي (لا يدعمه html2canvas) وإطار حقيقي، وتواريخ من اليسار لليمين */
-.cc.cc-cap{box-shadow:none!important;border:1px solid var(--cc-ring);}
-.cc.cc-cap,.cc.cc-cap *{font-variant-numeric:normal!important;}
+/* ===== بطاقة العميل المختصرة: اسم بأيقونة | حلقة الأيام منذ آخر حركة | المبلغ المتبقي (ألوان كشف الحساب في كل وضع) ===== */
+.customer-card.cc.cc3{display:grid;grid-template-columns:minmax(0,1.5fr) auto minmax(0,1fr);align-items:center;gap:10px;padding:12px 14px;border-radius:28px;margin-bottom:8px;}
+.cc3 .cc3-nm{display:flex;align-items:center;gap:9px;min-width:0;}
+.cc3 .cc3-ic{width:40px;height:40px;flex:none;border-radius:50%;background:var(--cc-ic);color:var(--cc-ici);display:flex;align-items:center;justify-content:center;}
+.cc3 .cc3-ic svg{width:22px;height:22px;}
+.cc3 .cc3-nt{font-weight:700;font-size:15px;line-height:1.35;overflow-wrap:anywhere;color:var(--cc-ink);}
+.cc3 .cc3-lim{font-size:11.5px;color:var(--cc-mut);margin-top:1px;}
+.cc3 .cc3-rg{position:relative;width:48px;height:48px;}
+.cc3 .cc3-rg svg{display:block;width:48px;height:48px;}
+.cc3 .cc3-tr{stroke:var(--cc-ic);}
+.cc3 .cc3-fl{stroke:var(--cc-mut);}
+.cc3.late .cc3-fl{stroke:var(--cc-ink);}
+.cc3 .cc3-rg b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--cc-ink);}
+.cc3 .cc3-am{text-align:left;font-weight:700;font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--cc-ink);}
+.customer-card.cc.cc3.late{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--cc-ink) 30%,transparent);}

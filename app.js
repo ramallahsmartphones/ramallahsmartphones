@@ -753,7 +753,6 @@
     let canvas, cuts = [], frames = null, pdfOpts = null;
     const isStmt = element.classList.contains('stmt-modal');
     if(element.classList.contains('stmt-ui')) element.classList.add('capturing');
-    if(element.classList.contains('cc')) element.classList.add('cc-cap');   // compact card: real border instead of the inset shadow, normal digits (html2canvas draws both wrongly)
     if(isStmt) element.classList.add('capturing');   // CSS borders are hidden while capturing; they are drawn on the image instead
     try{
       const w0 = element.offsetWidth || 1, h0 = element.scrollHeight || 1;
@@ -776,9 +775,9 @@
         frames = { sc, w: er.width * sc, h: er.height * sc, boxes: Array.prototype.map.call(element.querySelectorAll('.stmt-sum, .stmt-sec'), b=>{
           const r = b.getBoundingClientRect(), th = b.querySelector('thead'); return { x:(r.left - er.left) * sc, y:(r.top - er.top) * sc, w: r.width * sc, h: r.height * sc, headBottom: th ? (th.getBoundingClientRect().bottom - er.top) * sc : 0 }; }) };
       }
-      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : (element.classList.contains('cc') ? (getComputedStyle(document.body).backgroundColor || '#ffffff') : '#fffdf8'), scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
-    }catch(e){ element.classList.remove('capturing'); element.classList.remove('cc-cap'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
-    element.classList.remove('capturing'); element.classList.remove('cc-cap'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
+      canvas = await html2canvas(element, { backgroundColor: element.classList.contains('stmt-ui') ? (document.documentElement.getAttribute('data-theme') === 'light' ? '#f2f2f2' : (getComputedStyle(document.documentElement).getPropertyValue('--sx-bg').trim() || '#000000')) : '#fffdf8', scale: sc, useCORS: true, windowWidth: document.documentElement.clientWidth || undefined });
+    }catch(e){ element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells'); showToast("تعذّر إنشاء الصورة"); return; }
+    element.classList.remove('capturing'); restore(); if(!hadWrap) document.body.classList.remove('wrap-cells');
     if(frames) drawStmtFrames(canvas, frames);
     if(needsPages){
       try{ await sharePdf(title, canvasToPdf(canvas, cuts, frames, pdfOpts), filename); return; }
@@ -794,42 +793,6 @@
     if(blobs.some(x=>!x)){ showToast("تعذّر إنشاء الصورة"); return; }
     await shareBlobs(title, blobs, filename);
   }
-  // بطاقة مختصرة (عملاء/موردين): إزاحة البطاقة نحو اليمين تشارك صورتها، والضغطة الواحدة تفتح التفاصيل كما كانت
-  (function(){
-    let st = null, lastSwipe = 0;
-    const SEL = '.customer-card.cc[data-opencustomer],.customer-card.cc[data-opensup]';
-    const reset = (c, anim)=>{ c.style.transition = anim ? 'transform .2s ease' : 'none'; c.style.transform = ''; };
-    document.addEventListener('pointerdown', e=>{
-      const c = e.target.closest && e.target.closest(SEL);
-      if(!c || (e.pointerType === 'mouse' && e.button !== 0)){ st = null; return; }
-      st = { c, x:e.clientX, y:e.clientY, dx:0, go:false };
-    }, true);
-    document.addEventListener('pointermove', e=>{
-      if(!st) return;
-      const dx = e.clientX - st.x, dy = e.clientY - st.y;
-      if(!st.go){
-        if(Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)){ st = null; return; }   // vertical scroll
-        if(dx > 14 && dx > Math.abs(dy) * 1.5) st.go = true;
-      }
-      if(st.go){ st.dx = Math.max(0, dx); st.c.style.transition = 'none'; st.c.style.transform = 'translateX(' + Math.min(st.dx, 140) + 'px)'; }
-    }, true);
-    const finish = (e, cancelled)=>{
-      if(!st) return;
-      const s = st; st = null;
-      if(!s.go) return;
-      lastSwipe = Date.now();
-      reset(s.c, true);
-      if(cancelled || s.dx < 90) return;
-      try{ if(navigator.vibrate && hapticOn()) navigator.vibrate(10); }catch(err){}
-      const nm = dispName(s.c.dataset.opencustomer || s.c.dataset.opensup || 'بطاقة');
-      setTimeout(()=>shareElementAsImage(nm, s.c, nm + '.png'), 230);
-    };
-    document.addEventListener('pointerup', e=>finish(e, false), true);
-    document.addEventListener('pointercancel', e=>finish(e, true), true);
-    document.addEventListener('click', e=>{   // a swipe must not also open the card
-      if(Date.now() - lastSwipe < 500 && e.target.closest && e.target.closest(SEL)){ e.stopPropagation(); e.preventDefault(); }
-    }, true);
-  })();
   function uid(p){ return (p||'id') + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,9); }
   function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
   const OLD_SFX = /\s*-\s*ما قبل 2023\s*$/;
@@ -1018,14 +981,14 @@
       c.totalProfit += Number(p.profit)||0;
       c.purCount++;
       if(!c.firstPurchase || new Date(p.date) < new Date(c.firstPurchase)) c.firstPurchase = p.date;
-      if(!c.lastPurchase || new Date(p.date) > new Date(c.lastPurchase)){ c.lastPurchase = p.date; c.lastPurchaseAmt = Number(p.price)||0; }
+      if(!c.lastPurchase || new Date(p.date) > new Date(c.lastPurchase)) c.lastPurchase = p.date;
       if(!c.lastActivity || new Date(p.date) > new Date(c.lastActivity)) c.lastActivity = p.date;
     }
     for(const p of state.payments){
       const c = get(p.customerName);
       c.totalCredit += Number(p.amount)||0;
       c.payCount++;
-      if(isCashReceipt(p) && (!c.lastPayment || new Date(p.date) > new Date(c.lastPayment))){ c.lastPayment = p.date; c.lastPaymentAmt = Number(p.amount)||0; }
+      if(isCashReceipt(p) && (!c.lastPayment || new Date(p.date) > new Date(c.lastPayment))) c.lastPayment = p.date;
       if(!c.lastActivity || new Date(p.date) > new Date(c.lastActivity)) c.lastActivity = p.date;
     }
     // include customers with zero activity too
@@ -1355,8 +1318,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('cart')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(dispName(p.customerName))}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}</div>
-                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="rtl">${esc(p.productName||'')}${p.itemCode ? ` <span class="doc-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}</div>
+                ${colVisible('product') && (p.productName || p.itemCode) ? `<div class="lt-bl" dir="auto">${esc(p.productName||'')}${p.itemCode ? ` <span class="doc-code">${esc(p.itemCode)}</span>` : ''}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('price') ? `<div class="lt-am">${money(p.price)}</div>` : ''}
@@ -1600,8 +1563,8 @@
             <div class="lt-rw">
               <span class="lt-ic" style="color:${LT_COLORS[i%LT_COLORS.length]}">${icon('receive')}</span>
               <div class="lt-f">
-                <div class="lt-nm">${esc(dispName(p.customerName))}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
-                ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="rtl">${esc(p.notes)}</div>` : ''}
+                <div class="lt-nm">${esc(p.customerName)}${p.code ? ` <span class="doc-code">${esc(p.code)}</span>` : ''}${isCashReceipt(p)?'':` <span class="badge badge-warn">${p.kind==='discount'?'خصم':'مرتجع'}</span>`}</div>
+                ${colVisible('notes') && p.notes ? `<div class="lt-bl" dir="auto">${esc(p.notes)}</div>` : ''}
               </div>
               <div class="lt-end">
                 ${colVisible('amount') ? `<div class="lt-am lt-pos">+${money(p.amount)}</div>` : ''}
@@ -1923,28 +1886,17 @@
     `;
   }
   function customerCard(c){
-    // الدائرة: عدد الأيام منذ آخر دفعة (رقم فقط)، ولونها يدل على حالة العميل
-    let st = '';
-    if(c.overdue) st = 'st-bad'; else if(c.paidOff) st = 'st-ok'; else if(c.hasPending) st = 'st-warn';
-    const dd = lastPayDays(c), stText = '<b class="cc-days">' + (dd === null ? '—' : dd) + '</b>';
-    const due = Math.max(0, c.balance), amtCls = due > 0.009 ? 'debit' : 'credit';
+    // بطاقة مختصرة: اليمين اسم العميل الثلاثي بأيقونة، الوسط حلقة عدد الأيام منذ آخر حركة، اليسار المبلغ المتبقي
+    const full = dispName(c.name), nm3 = full.trim().split(/\s+/).slice(0,3).join(' ');
+    const d = daysSince(c.lastActivity), has = isFinite(d), days = has ? Math.max(0, d) : 0;
+    const dash = Math.round(Math.min(days, 90) / 90 * 125.66 * 10) / 10;
+    const lim = creditLimitOf(c.name), over = lim > 0 && c.balance > lim;
+    const due = Math.max(0, c.balance);
     return `
-      <div class="customer-card cc" data-opencustomer="${esc(c.name)}" style="cursor:pointer">
-        <div class="cc-top">
-          <div class="cc-id">
-            <div class="customer-name">${esc(dispName(c.name))}</div>
-            <div class="cc-bot"><div class="cc-days-line">${dd === null ? '—' : dd + ' يوم'}</div></div>
-          </div>
-          <div class="cc-amt-box ${amtCls}">
-            <div class="cc-amt">${money(due)}</div>
-          </div>
-        </div>
-        <div class="cc-rows">
-          <div class="cc-list">
-            <div class="cc-row"><span class="cc-ic">${icon('receive')}</span><b class="cc-dt">${fmtDate(c.lastPayment)}</b><span class="cc-l cc-mid">قبض</span><span class="cc-pos" dir="ltr">${c.lastPayment ? '+' + money(c.lastPaymentAmt) : ''}</span></div>
-            <div class="cc-row"><span class="cc-ic">${icon('cart')}</span><b class="cc-dt">${fmtDate(c.lastPurchase)}</b><span class="cc-l cc-mid">بيع</span><span class="cc-neg" dir="ltr">${c.lastPurchase ? '−' + money(c.lastPurchaseAmt) : ''}</span></div>
-          </div>
-        </div>
+      <div class="customer-card cc cc3 ${c.overdue ? 'late' : ''}" data-opencustomer="${esc(c.name)}" title="${esc(full)}" style="cursor:pointer">
+        <div class="cc3-nm"><span class="cc3-ic">${icon('users')}</span><div class="cc3-tx"><div class="cc3-nt">${esc(nm3)}</div>${over ? '<div class="cc3-lim">تجاوز الحد</div>' : ''}</div></div>
+        <div class="cc3-rg"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" fill="none" class="cc3-tr" stroke-width="5"/><circle cx="24" cy="24" r="20" fill="none" class="cc3-fl" stroke-width="5" stroke-linecap="round" stroke-dasharray="${dash} 126" transform="rotate(-90 24 24)"/></svg><b>${has ? days : '—'}</b></div>
+        <div class="cc3-am">${money(due)}</div>
       </div>`;
   }
 
@@ -2031,12 +1983,12 @@ function openCustomerDetail(name){
       const due = totalSales - totalReceipts;
 
       const recRows = displayReceipts.map(r=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="doc-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s" dir="rtl">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('receive')}</span><div class="su-f1"><div>قبض${r.count ? ' (' + r.count + ')' : ''}${r.code ? ' <span class="doc-code">' + esc(r.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(r.date)}</span></div>${r.notes ? '<div class="su-m su-s">' + esc(r.notes) + '</div>' : ''}</div><b class="su-pos">+${money(r.amount)}</b></div>`).join('');
       const salRows = displaySales.map(s=>`
-        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="doc-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s" dir="rtl">' + esc(s.productName||'') + (s.itemCode ? '<span class="doc-code"> · ' + esc(s.itemCode) + '</span>' : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
+        <div class="su-r su-row"><span class="su-ci">${icon('cart')}</span><div class="su-f1"><div>بيع${s.code ? ' <span class="doc-code">' + esc(s.code) + '</span>' : ''} <span class="su-m su-s">${fmtDate(s.date)}</span></div>${s.productName || s.itemCode ? '<div class="su-m su-s">' + esc(s.productName||'') + (s.itemCode ? '<span class="doc-code"> · ' + esc(s.itemCode) + '</span>' : '') + '</div>' : ''}</div><b class="su-neg">−${money(s.price)}</b></div>`).join('');
       wrap.innerHTML = `
         <div class="modal stmt-ui" style="max-width:720px">
-          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3></div></div>
+          <div class="su-p su-r su-head"><span class="su-cw">${icon('user')}</span><div class="su-f1"><h3 class="su-name">${esc(dispName(name))}</h3>${isOldName(name) ? '<div class="su-m su-s">ما قبل 2023</div>' : ''}${(()=>{ const cu = findCustomer(name); return cu && cu.code ? '<div class="su-m su-s">' + esc(cu.code) + '</div>' : ''; })()}</div></div>
           <div class="su-p su-r su-duebox">
             <div class="su-duel">المبلغ المتبقي</div>
             <span class="su-due ${due>0.009?'su-neg-fr':'su-pos-fr'}">${money(Math.max(0,due))}</span>
