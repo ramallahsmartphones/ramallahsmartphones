@@ -643,3 +643,4 @@ html[data-theme="dark"] .cc-pos{color:#6fe0a0;}html[data-theme="dark"] .cc-neg{c
 .cc-rows{display:block;}
 .cc-list{grid-template-columns:auto auto minmax(0,1fr) auto;font-size:clamp(15px,4.08vw,16.2px);gap:10px 8px;}
 .cc-mid{text-align:center;}
+.cc-ic{width:36px;}
